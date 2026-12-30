@@ -406,6 +406,7 @@
     episodes.forEach((ep, i) => {
       const row = document.createElement('div');
       row.className = 'series-episode';
+      row.tabIndex = 0;
       if (ep.info && ep.info.movie_image) {
         const img = document.createElement('img');
         img.src = ep.info.movie_image;
@@ -625,337 +626,7 @@
       rowEls.push(rowEl);
     });
 
-    function isDir(e) {
-      const k = e.keyCode || e.which;
-      if (e.key === 'ArrowLeft'  || e.key === 'Left'  || k === 37 || k === 21) return 'left';
-      if (e.key === 'ArrowUp'    || e.key === 'Up'    || k === 38 || k === 19) return 'up';
-      if (e.key === 'ArrowRight' || e.key === 'Right' || k === 39 || k === 22) return 'right';
-      if (e.key === 'ArrowDown'  || e.key === 'Down'  || k === 40 || k === 20) return 'down';
-      return null;
-    }
-
-    function isOk(e) {
-      const k = e.keyCode || e.which;
-      return e.key === 'Enter' || e.key === 'NumpadEnter' || e.key === 'Select' ||
-             k === 13 || k === 23 || k === 66;
-    }
-
-    function focusDetailEl(node) {
-      if (!node) return;
-      node.focus({ preventScroll: true });
-      node.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
-    }
-
-    function focusSeriesEl(node, alignCenter = false) {
-      if (!node) return;
-      node.focus({ preventScroll: true });
-      if (alignCenter) {
-        node.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
-        return;
-      }
-      const r = node.getBoundingClientRect();
-      let topSafe = 14;
-      const nav = document.getElementById('globalFixedNav');
-      if (nav) topSafe = Math.max(topSafe, nav.getBoundingClientRect().bottom + 14);
-      const hdr = document.querySelector('#seriesScreen .section-sticky-header');
-      if (hdr) topSafe = Math.max(topSafe, hdr.getBoundingClientRect().bottom + 14);
-      const bottomSafe = window.innerHeight - 18;
-      if (r.top < topSafe) {
-        window.scrollBy({ top: r.top - topSafe, left: 0, behavior: 'auto' });
-      } else if (r.bottom > bottomSafe) {
-        window.scrollBy({ top: r.bottom - bottomSafe, left: 0, behavior: 'auto' });
-      }
-    }
-
-    function getSeriesCards() {
-      return Array.from(document.querySelectorAll('#seriesGrid .movie-card')).filter(node => node.offsetParent !== null);
-    }
-
-    function getTopNavSeriesBtn() {
-      return document.getElementById('navSeriesButton') ||
-             document.querySelector('#globalFixedNav .nav-btn.is-active') ||
-             document.querySelector('#globalFixedNav .nav-btn');
-    }
-
-    function getGridCols(cards) {
-      if (cards.length <= 1) return 1;
-      const top0 = cards[0].getBoundingClientRect().top;
-      let cols = 0;
-      for (let i = 0; i < cards.length; i++) {
-        if (Math.abs(cards[i].getBoundingClientRect().top - top0) < 12) cols++;
-        else break;
-      }
-      return Math.max(1, cols);
-    }
-
-    window.addEventListener('keydown', (e) => {
-      if (vk.classList.contains('open')) {
-        const dirVk = isDir(e);
-        const okVk = isOk(e);
-        const isBack = (e.key === 'Escape' || e.key === 'Backspace' || e.keyCode === 27 || e.keyCode === 4);
-
-        if (dirVk || okVk || isBack) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-        } else {
-          return;
-        }
-
-        if (isBack) {
-          closeKeyboard(true);
-          return;
-        }
-
-        const allKeys = Array.from(keysBox.querySelectorAll('.percia-vk-key'));
-        if (!allKeys.length) return;
-
-        let current = document.activeElement;
-        if (!current || !vk.contains(current) || !current.classList.contains('percia-vk-key')) {
-          current = keysBox.querySelector('.vk-focused') || allKeys[0];
-          focusVkKey(current);
-          return;
-        }
-
-        if (okVk) {
-          current.click();
-          return;
-        }
-
-        const rowEl = current.closest('.percia-vk-row');
-        const rIdx = rowEls.indexOf(rowEl);
-        const rowKeys = Array.from(rowEl.querySelectorAll('.percia-vk-key'));
-        const cIdx = rowKeys.indexOf(current);
-
-        if (dirVk === 'left') {
-          focusVkKey(rowKeys[(cIdx - 1 + rowKeys.length) % rowKeys.length]);
-        } else if (dirVk === 'right') {
-          focusVkKey(rowKeys[(cIdx + 1) % rowKeys.length]);
-        } else if (dirVk === 'up' || dirVk === 'down') {
-          const targetRowIdx = dirVk === 'up'
-            ? (rIdx - 1 + rowEls.length) % rowEls.length
-            : (rIdx + 1) % rowEls.length;
-          const targetKeys = Array.from(rowEls[targetRowIdx].querySelectorAll('.percia-vk-key'));
-          const curRect = current.getBoundingClientRect();
-          const curCenterX = curRect.left + curRect.width / 2;
-          let best = targetKeys[0];
-          let bestDist = Infinity;
-          for (const k of targetKeys) {
-            const kr = k.getBoundingClientRect();
-            const dist = Math.abs((kr.left + kr.width / 2) - curCenterX);
-            if (dist < bestDist) {
-              bestDist = dist;
-              best = k;
-            }
-          }
-          focusVkKey(best);
-        }
-        return;
-      }
-
-      if (getComputedStyle(screenEl).display === 'none') return;
-      if (el('seriesPlayer') && el('seriesPlayer').classList.contains('active')) return;
-
-      // Navegación D-pad completa dentro de #seriesDetail (Temporadas Izq | Episodios Der)
-      const detail = el('seriesDetail');
-      if (detail && getComputedStyle(detail).display !== 'none') {
-        const dirD = isDir(e);
-        const isBackD = (e.key === 'Escape' || e.key === 'Backspace' || e.keyCode === 27 || e.keyCode === 4);
-
-        if (!dirD && !isBackD) return;
-
-        const backBtn = el('seriesDetailBack');
-        const favBtn = detail.querySelector('.detail-fav-btn, .favorite-btn');
-        const seasonBtns = Array.from(detail.querySelectorAll('#seriesSeasonButtons button'));
-        const activeSeasonBtn = detail.querySelector('#seriesSeasonButtons button.active') || seasonBtns[0];
-        const changeSeasonBtn = el('seriesBackToSeasonsBtn');
-        const episodeBtns = Array.from(detail.querySelectorAll('#seriesEpisodes .series-episode button'));
-        const active = document.activeElement;
-
-        if (isBackD) {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          closeSeriesDetail();
-          return;
-        }
-
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-
-        if (active === backBtn) {
-          if (dirD === 'down') focusDetailEl(favBtn || activeSeasonBtn || episodeBtns[0]);
-          return;
-        }
-
-        if (favBtn && active === favBtn) {
-          if (dirD === 'up') focusDetailEl(backBtn);
-          else if (dirD === 'down') focusDetailEl(activeSeasonBtn || changeSeasonBtn || episodeBtns[0]);
-          return;
-        }
-
-        const sIdx = seasonBtns.indexOf(active);
-        if (sIdx !== -1) {
-          if (dirD === 'up') {
-            if (sIdx > 0) focusDetailEl(seasonBtns[sIdx - 1]);
-            else focusDetailEl(favBtn || backBtn);
-          } else if (dirD === 'down') {
-            if (sIdx + 1 < seasonBtns.length) focusDetailEl(seasonBtns[sIdx + 1]);
-          } else if (dirD === 'right') {
-            focusDetailEl(episodeBtns[0] || changeSeasonBtn);
-          }
-          return;
-        }
-
-        if (changeSeasonBtn && active === changeSeasonBtn) {
-          if (dirD === 'up') focusDetailEl(favBtn || backBtn);
-          else if (dirD === 'down') focusDetailEl(episodeBtns[0]);
-          else if (dirD === 'left') focusDetailEl(activeSeasonBtn);
-          return;
-        }
-
-        const epIdx = episodeBtns.indexOf(active);
-        if (epIdx !== -1) {
-          if (dirD === 'up') {
-            if (epIdx > 0) focusDetailEl(episodeBtns[epIdx - 1]);
-            else focusDetailEl(changeSeasonBtn || favBtn || backBtn);
-          } else if (dirD === 'down') {
-            if (epIdx + 1 < episodeBtns.length) focusDetailEl(episodeBtns[epIdx + 1]);
-          } else if (dirD === 'left') {
-            focusDetailEl(activeSeasonBtn);
-          }
-          return;
-        }
-
-        focusDetailEl(activeSeasonBtn || backBtn);
-        return;
-      }
-
-      const active = document.activeElement;
-      const dir = isDir(e);
-
-      if (isOk(e) && active === searchInput) {
-        e.preventDefault();
-        e.stopPropagation();
-        openKeyboard();
-        return;
-      }
-
-      if (!dir) return;
-
-      const getTargetCategory = () =>
-        document.querySelector('#seriesCategoryList .category-chip.active') ||
-        document.querySelector('#seriesCategoryList .category-chip');
-
-      if (active && active.closest('#globalFixedNav') && dir === 'down') {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation();
-        focusSeriesEl(searchInput, false);
-        return;
-      }
-
-      if (active === searchInput) {
-        if (dir === 'up') {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          focusSeriesEl(getTopNavSeriesBtn(), true);
-          return;
-        }
-        if (dir === 'down') {
-          const targetCat = getTargetCategory();
-          if (targetCat) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            focusSeriesEl(targetCat, true);
-          }
-          return;
-        }
-      }
-
-      const cats = Array.from(document.querySelectorAll('#seriesCategoryList .category-chip'));
-      const catIdx = cats.indexOf(active);
-      if (catIdx !== -1) {
-        if (dir === 'left') {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          focusSeriesEl(cats[Math.max(0, catIdx - 1)], true);
-          return;
-        }
-        if (dir === 'right') {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          focusSeriesEl(cats[Math.min(cats.length - 1, catIdx + 1)], true);
-          return;
-        }
-        if (dir === 'up') {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          focusSeriesEl(searchInput, false);
-          return;
-        }
-        if (dir === 'down') {
-          const cards = getSeriesCards();
-          if (cards.length) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            focusSeriesEl(cards[0], false);
-          }
-          return;
-        }
-      }
-
-      const cards = getSeriesCards();
-      const cardIdx = cards.indexOf(active);
-      if (cardIdx !== -1) {
-        const cols = getGridCols(cards);
-        if (dir === 'right') {
-          if (cardIdx + 1 < cards.length) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            focusSeriesEl(cards[cardIdx + 1], false);
-          }
-          return;
-        }
-        if (dir === 'left') {
-          if (cardIdx - 1 >= 0) {
-            e.preventDefault();
-            e.stopPropagation();
-            e.stopImmediatePropagation();
-            focusSeriesEl(cards[cardIdx - 1], false);
-          }
-          return;
-        }
-        if (dir === 'down') {
-          const target = Math.min(cards.length - 1, cardIdx + cols);
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          focusSeriesEl(cards[target], false);
-          return;
-        }
-        if (dir === 'up') {
-          e.preventDefault();
-          e.stopPropagation();
-          e.stopImmediatePropagation();
-          if (cardIdx - cols >= 0) {
-            focusSeriesEl(cards[cardIdx - cols], false);
-          } else {
-            const targetCat = getTargetCategory();
-            if (targetCat) focusSeriesEl(targetCat, true);
-          }
-          return;
-        }
-      }
-    }, true);
+    /* Navegación D-pad delegada al motor único en index.html */
   })();
 })();
 
@@ -967,8 +638,8 @@ function renderFavorites() {
   if (!grid) return;
   grid.replaceChildren();
   const all = PerciaFavorites.all().filter(x => currentFavoritesFilter === 'all' || x.type === currentFavoritesFilter);
-  if ($('favoritesCount')) $('favoritesCount').textContent = all.length + ' elementos';
-  if ($('favoritesEmpty')) $('favoritesEmpty').style.display = all.length ? 'none' : 'block';
+  if ($('favoritesCount'))$('favoritesCount').textContent = all.length + ' elementos';
+  if ($('favoritesEmpty'))$('favoritesEmpty').style.display = all.length ? 'none' : 'block';
   all.forEach(entry => {
     const item = entry.item || {}, type = entry.type;
     const wrap = document.createElement('div');
@@ -1001,21 +672,16 @@ function renderFavorites() {
     grid.appendChild(wrap);
   });
 }
-if ($('openFavoritesButton')) {
-  $('openFavoritesButton').addEventListener('click', () => {
-    $('catalogScreen').style.display = 'none';
-    $('liveScreen').style.display = 'none';
-    $('seriesScreen').style.display = 'none';
-    $('favoritesScreen').style.display = 'block';
+if ($('openFavoritesButton')) {$('openFavoritesButton').addEventListener('click', () => {
+    $('catalogScreen').style.display = 'none';$('liveScreen').style.display = 'none';
+    $('seriesScreen').style.display = 'none';$('favoritesScreen').style.display = 'block';
     currentFavoritesFilter = 'all';
     document.querySelectorAll('[data-fav-filter]').forEach(b => b.classList.toggle('active', b.dataset.favFilter === 'all'));
     renderFavorites();
   });
 }
-if ($('favoritesBackButton')) {
-  $('favoritesBackButton').addEventListener('click', () => {
-    $('favoritesScreen').style.display = 'none';
-    $('catalogScreen').style.display = 'block';
+if ($('favoritesBackButton')) {$('favoritesBackButton').addEventListener('click', () => {
+    $('favoritesScreen').style.display = 'none';$('catalogScreen').style.display = 'block';
   });
 }
 document.querySelectorAll('[data-fav-filter]').forEach(b => b.addEventListener('click', () => {
@@ -1024,5 +690,5 @@ document.querySelectorAll('[data-fav-filter]').forEach(b => b.addEventListener('
   renderFavorites();
 }));
 document.addEventListener('percia:favorites-changed', () => {
-  if ($('favoritesScreen') && $('favoritesScreen').style.display !== 'none') renderFavorites();
+  if ($('favoritesScreen') &&$('favoritesScreen').style.display !== 'none') renderFavorites();
 });
