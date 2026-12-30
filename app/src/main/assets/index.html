@@ -1019,6 +1019,62 @@ $('backButton')?.addEventListener('click', () => {
     });
 
     if (ov) {
+      const isVodPlayer = ov.id === 'moviePlayerScreen' || ov.id === 'seriesPlayer';
+      const video = isVodPlayer ? ov.querySelector('video') : null;
+
+      if (isVodPlayer && video) {
+        const closeBtn = ov.querySelector('#closeMoviePlayer, #seriesPlayerClose');
+
+        if (isBack(e)) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          closeBtn?.click();
+          return;
+        }
+
+        const topBtns = Array.from(ov.querySelectorAll('button:not([disabled])')).filter(visible);
+        const onButton = active && topBtns.includes(active);
+
+        if (isOk(e)) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (onButton) {
+            active.click();
+          } else if (video.paused) {
+            video.play().catch(() => {});
+          } else {
+            video.pause();
+          }
+          return;
+        }
+
+        if (dir === 'up' && topBtns.length) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          topBtns[0].focus();
+          return;
+        }
+
+        if (dir === 'down') {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (onButton) active.blur();
+          return;
+        }
+
+        if (dir === 'left' || dir === 'right') {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (onButton && topBtns.length > 1) {
+            const idx = topBtns.indexOf(active);
+            const next = dir === 'right'
+              ? (idx + 1) % topBtns.length
+              : (idx - 1 + topBtns.length) % topBtns.length;
+            topBtns[next].focus();
+          } else if (!Number.isNaN(video.duration) && Number.isFinite(video.duration)) {
+            const delta = dir === 'right' ? 10 : -10;
+            video.currentTime = Math.max(0, Math.min(video.duration, video.currentTime + delta));
+          }
+          return;
+        }
+        return;
+      }
+
       if (!dir && !isOk(e)) return;
       const items = Array.from(ov.querySelectorAll(SEL_ITEM)).filter(visible);
       if (!items.length) return;
