@@ -29,32 +29,6 @@ body {
   min-height:100vh;
 }
 
-header {
-  background:rgba(10, 25, 18, 0.97);
-  padding:11px 17px;
-  border-bottom:1px solid var(--line);
-  position:fixed;
-  top:0;
-  left:0;
-  right:0;
-  height:52px;
-  display:flex;
-  align-items:center;
-  z-index:100;
-  transform:translateZ(0);
-  will-change:transform;
-}
-
-.logo {
-  font-size:22px;
-  font-weight:800;
-  letter-spacing:2px;
-}
-
-.logo span {
-  color:var(--gold);
-}
-
 .container {
   width:100%;
   max-width:850px;
@@ -234,7 +208,7 @@ button:disabled {
   display:flex;
   gap:7px;
   overflow-x:auto;
-  padding:10px 0;
+  padding:6px 0;
 }
 
 .category-chip {
@@ -243,7 +217,7 @@ button:disabled {
   color:#D6E5DC;
   border:1px solid #365846;
   border-radius:20px;
-  padding:9px 13px;
+  padding:8px 13px;
   margin:0;
   font-size:11px;
 }
@@ -530,7 +504,6 @@ body {
   z-index: -1;
   pointer-events: none;
 }
-header { background: rgba(10, 25, 18, .78); }
 .card { background: rgba(20, 37, 29, .78); }
 
 
@@ -598,7 +571,7 @@ html, body {
 .container {
   max-width: none !important;
   width: 100% !important;
-  padding-top: 106px !important;
+  padding-top: 56px !important;
   padding-left: 16px !important;
   padding-right: 16px !important;
 }
@@ -696,7 +669,7 @@ html, body {
 }
 
 
-/* Barra fija superior de navegación y ocultamiento de scrollbar horizontal */
+/* Barra fija superior de navegación (sin header arriba) y buscador global integrado */
 .category-list,
 .nav-buttons-row,
 .series-season-row {
@@ -713,14 +686,15 @@ html, body {
 
 #globalFixedNav {
   position: fixed;
-  top: 52px;
+  top: 0;
   left: 0;
   right: 0;
   z-index: 99;
   display: flex;
   flex-wrap: nowrap;
+  align-items: center;
   gap: 6px;
-  padding: 6px 16px;
+  padding: 7px 16px;
   background: rgba(11, 20, 17, 0.97);
   border-bottom: 1px solid var(--line);
   transform: translateZ(0);
@@ -738,50 +712,28 @@ html, body {
   flex: 1 1 0;
   min-width: 0;
   margin-top: 0;
-  padding: 8px 6px;
-  font-size: 10px;
-  white-space: nowrap;
-}
-#globalFixedNav .nav-btn {
-  flex: 1 1 0;
-  min-width: 0;
-  margin-top: 0;
   padding: 9px 6px;
   font-size: 10px;
   white-space: nowrap;
-  transition: transform 0.14s ease, background-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+  touch-action: manipulation;
+  transition: background-color 0.06s linear, color 0.06s linear, border-color 0.06s linear !important;
 }
 #globalFixedNav .nav-btn.is-active {
   background: var(--gold);
   color: #07150E;
   border-color: #9ef0c4;
   box-shadow: 0 0 0 2px rgba(39, 163, 106, 0.45);
-  transform: translateY(-1px);
 }
 #globalFixedNav .nav-btn:focus,
 #globalFixedNav .nav-btn:focus-visible,
 #globalFixedNav .nav-btn.is-focused {
-  outline: 3px solid #FFD600;
-  outline-offset: 2px;
+  outline: none !important;
+  border-color: #FFD600 !important;
+  box-shadow: 0 0 0 3px #FFD600 !important;
   background: #2bd484;
   color: #06130d;
-  border-color: #FFD600;
-  transform: scale(1.04);
+  transform: scale(1.03);
   z-index: 12;
-}
-#catalogNavButtons {
-  display: none !important;
-}
-
-
-section[id$="Screen"] {
-  scroll-margin-top: 108px;
-}
-
-
-#globalFixedNav .nav-btn {
-  touch-action: manipulation;
-  transition: background-color 0.06s linear, color 0.06s linear, border-color 0.06s linear !important;
 }
 #globalFixedNav .nav-btn:active,
 #globalFixedNav .nav-btn.is-pressing {
@@ -789,91 +741,75 @@ section[id$="Screen"] {
   background: #36e896;
   color: #05110b;
 }
+
+#globalSearchInput {
+  flex: 1.45 1 160px;
+  min-width: 120px;
+  max-width: 280px;
+  height: 34px;
+  padding: 6px 11px;
+  font-size: 12px;
+  background: #0B1411;
+  color: #fff;
+  border: 1px solid #365846;
+  border-radius: 7px;
+  outline: none;
+}
+#globalSearchInput:focus,
+#globalSearchInput:focus-visible {
+  outline: none !important;
+  border-color: #FFD600 !important;
+  box-shadow: 0 0 0 3px #FFD600 !important;
+}
+
+/* Inputs ocultos para mantener compatibilidad con movies.js, live.js y series.js */
+.sr-hidden-search {
+  display: none !important;
+}
+
+#catalogNavButtons {
+  display: none !important;
+}
+
+section[id$="Screen"] {
+  scroll-margin-top: 60px;
+}
+
 .movie-grid {
-  content-visibility: auto;
+  content-visibility: visible !important;
   contain-intrinsic-size: 600px;
 }
 
-
-.category-list {
-  position: sticky;
-  top: 100px;
-  z-index: 95;
-  background: rgba(11, 20, 17, 0.97);
-  padding: 8px 4px;
-  margin: 4px -4px 8px;
-  border-bottom: 1px solid var(--line);
-  transform: translateZ(0);
-}
-#categoryList,
-#liveCategoryList,
-#seriesCategoryList,
-#favoritesFilters {
-  position: sticky;
-  top: 100px;
-  z-index: 95;
-  background: rgba(11, 20, 17, 0.97);
-}
-.movie-grid {
-  scroll-margin-top: 156px;
-}
-
-
-.section-sticky-header {
-  position: sticky;
-  top: 98px;
-  z-index: 95;
-  background: rgba(11, 20, 17, 0.97);
-  backdrop-filter: blur(6px);
-  padding: 6px 8px 8px;
-  margin: 0 -8px 10px;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0 0 10px 10px;
-  transform: translateZ(0);
-}
-.section-sticky-header .catalog-header {
-  margin: 0 0 6px;
-}
-.section-sticky-header .category-list {
-  position: static;
-  top: auto;
-  z-index: auto;
-  background: transparent;
-  padding: 6px 0 2px;
-  margin: 4px 0 0;
-  border-bottom: 0;
-  transform: none;
-}
-.movie-grid {
-  scroll-margin-top: 230px;
-}
-
-
-/* Fix definitivo: bloque de sección fijo bajo #globalFixedNav sin perderse al hacer scroll */
+/* Bloque compacto de categorías fijo bajo #globalFixedNav */
 .section-sticky-header {
   position: fixed !important;
-  top: 96px !important;
+  top: 50px !important;
   left: 16px !important;
   right: 16px !important;
   z-index: 96 !important;
   background: rgba(11, 20, 17, 0.98) !important;
   backdrop-filter: blur(8px);
-  padding: 6px 10px 8px !important;
+  padding: 4px 10px !important;
   margin: 0 !important;
   border: 1px solid var(--line);
   border-radius: 10px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
   transform: translateZ(0);
 }
-#connectionScreen ~ .section-sticky-header,
-section[style*="display: none"] .section-sticky-header,
-section[style*="display:none"] .section-sticky-header {
+#connectionScreen .section-sticky-header,
+#favoritesScreen .section-sticky-header,
+#catalogScreen[style*="display: none"] .section-sticky-header,
+#catalogScreen[style*="display:none"] .section-sticky-header,
+#liveScreen[style*="display: none"] .section-sticky-header,
+#liveScreen[style*="display:none"] .section-sticky-header,
+#seriesScreen[style*="display: none"] .section-sticky-header,
+#seriesScreen[style*="display:none"] .section-sticky-header {
   display: none !important;
 }
 #catalogScreen,
 #liveScreen,
 #seriesScreen {
-  padding-top: 132px;
+  padding-top: 60px;
 }
 #catalogScreen .message,
 #liveScreen .message,
@@ -885,39 +821,18 @@ section[style*="display:none"] .section-sticky-header {
   top: auto !important;
   background: transparent !important;
   border-bottom: 0 !important;
-  padding: 6px 0 2px !important;
-  margin: 4px 0 0 !important;
+  padding: 4px 0 !important;
+  margin: 0 !important;
 }
 .movie-grid {
-  content-visibility: visible !important;
-  scroll-margin-top: 245px !important;
+  scroll-margin-top: 130px !important;
 }
-
-
-#connectionScreen .section-sticky-header,
-#favoritesScreen .section-sticky-header,
-#catalogScreen[style*="display: none"] .section-sticky-header,
-#catalogScreen[style*="display:none"] .section-sticky-header,
-#liveScreen[style*="display: none"] .section-sticky-header,
-#liveScreen[style*="display:none"] .section-sticky-header,
-#seriesScreen[style*="display: none"] .section-sticky-header,
-#seriesScreen[style*="display:none"] .section-sticky-header {
-  display: none !important;
-}
-
 
 /* Borde amarillo limpio y unico para foco y seleccion */
 #globalFixedNav .nav-btn.is-active:not(:focus):not(:focus-visible):not(.is-focused) {
   outline: none !important;
   box-shadow: 0 0 0 2px rgba(39, 163, 106, 0.45) !important;
   border-color: #9ef0c4 !important;
-}
-#globalFixedNav .nav-btn:focus,
-#globalFixedNav .nav-btn:focus-visible,
-#globalFixedNav .nav-btn.is-focused {
-  outline: none !important;
-  border-color: #FFD600 !important;
-  box-shadow: 0 0 0 3px #FFD600 !important;
 }
 .movie-card:focus,
 .movie-card:focus-visible,
@@ -953,15 +868,13 @@ section[style*="display:none"] .section-sticky-header {
   <source src="fondo.mp4" type="video/mp4">
 </video>
 
-<header>
-  <div class="logo">OPTIMUS <span>IPTV</span></div>
-</header>
 <nav id="globalFixedNav" role="tablist" aria-label="Navegación principal">
   <button class="secondary nav-btn" id="navServersButton" type="button" role="tab" tabindex="0" aria-selected="false">🖥️ SERVIDORES</button>
   <button class="secondary nav-btn" id="navMoviesButton" type="button" role="tab" tabindex="0" aria-selected="false">🎞️ PELÍCULAS</button>
   <button class="secondary nav-btn" id="navLiveButton" type="button" role="tab" tabindex="0" aria-selected="false">📺 TV EN VIVO</button>
   <button class="secondary nav-btn" id="navSeriesButton" type="button" role="tab" tabindex="0" aria-selected="false">🎬 SERIES</button>
   <button class="secondary nav-btn" id="navFavoritesButton" type="button" role="tab" tabindex="0" aria-selected="false">♥ FAVORITOS</button>
+  <input id="globalSearchInput" type="search" placeholder="🔍 Buscar..." autocomplete="off" tabindex="0" aria-label="Buscador global">
 </nav>
 
 <main class="container">
@@ -991,11 +904,8 @@ section[style*="display:none"] .section-sticky-header {
   </div>
 
   <div class="section-sticky-header" id="catalogStickyHeader">
-    <div class="catalog-header">
-      <h2>Películas</h2>
-      <span class="catalog-count" id="movieCount">0 películas</span>
-    </div>
-    <input id="movieSearch" placeholder="Buscar película...">
+    <span class="catalog-count sr-hidden-search" id="movieCount">0 películas</span>
+    <input id="movieSearch" class="sr-hidden-search" placeholder="Buscar película...">
     <div class="category-list" id="categoryList"></div>
   </div>
 
@@ -1025,11 +935,8 @@ section[style*="display:none"] .section-sticky-header {
 <section id="liveScreen" style="display:none">
   <button class="secondary full" id="liveBackButton">← VOLVER A PELÍCULAS</button>
   <div class="section-sticky-header" id="liveStickyHeader">
-    <div class="catalog-header">
-      <h2>TV EN VIVO</h2>
-      <span class="catalog-count" id="liveCount">0 canales</span>
-    </div>
-    <input id="liveSearch" placeholder="Buscar canal..." autocomplete="off">
+    <span class="catalog-count sr-hidden-search" id="liveCount">0 canales</span>
+    <input id="liveSearch" class="sr-hidden-search" placeholder="Buscar canal..." autocomplete="off">
     <div class="category-list" id="liveCategoryList"></div>
   </div>
   <div id="liveMessage" class="message"></div>
@@ -1040,11 +947,8 @@ section[style*="display:none"] .section-sticky-header {
 <section id="seriesScreen" style="display:none">
   <button class="secondary full" id="seriesBackButton">← VOLVER A PELÍCULAS</button>
   <div class="section-sticky-header" id="seriesStickyHeader">
-    <div class="catalog-header">
-      <h2>SERIES</h2>
-      <span class="catalog-count" id="seriesCount">0 series</span>
-    </div>
-    <input id="seriesSearch" placeholder="Buscar serie..." autocomplete="off">
+    <span class="catalog-count sr-hidden-search" id="seriesCount">0 series</span>
+    <input id="seriesSearch" class="sr-hidden-search" placeholder="Buscar serie..." autocomplete="off">
     <div class="category-list" id="seriesCategoryList"></div>
   </div>
   <div id="seriesMessage" class="message"></div>
@@ -1150,7 +1054,6 @@ async function tryAutoConnectLastServer() {
   if (!last) return false;
   autoConnectAttempted = true;
 
-  // Match updated credentials from supabaseServers if present
   const matched = supabaseServers.find(s =>
     (last.id && String(s.id) === String(last.id)) ||
     (normalizeServer(s.server) === normalizeServer(last.server) && s.username === last.username)
@@ -1372,6 +1275,7 @@ async function openCatalog() {
   $('connectionScreen').style.display = 'none';
   $('catalogScreen').style.display = 'block';
   $('movieSearch').value = '';
+  if ($('globalSearchInput')) $('globalSearchInput').value = '';
   $('movieGrid').replaceChildren();
   $('categoryList').replaceChildren();
   await loadMovieCategories();
@@ -1395,17 +1299,64 @@ $('backButton').addEventListener('click',() => {
   $('connectionScreen').style.display = 'block';
   window.scrollTo({top:0,behavior:'smooth'});
 });
-
-// [Módulo Películas extraído a assets/js/movies.js]
-
-// [loadProfiles() se ejecuta al final, después de cargar js/movies.js]
-
-
-// [Módulos extraídos a js/live.js, js/favorites.js y js/series.js]
 </script>
 <script src="js/favorites.js"></script>
 <script src="js/live.js"></script>
 <script src="js/series.js"></script>
+
+
+
+<script>
+// Sincronización del buscador global con los inputs internos de Películas, TV en vivo y Series
+(function(){
+  function getActiveSearchTarget() {
+    const isShown = id => {
+      const el = document.getElementById(id);
+      return el && getComputedStyle(el).display !== 'none';
+    };
+    if (isShown('liveScreen')) return document.getElementById('liveSearch');
+    if (isShown('seriesScreen')) return document.getElementById('seriesSearch');
+    return document.getElementById('movieSearch');
+  }
+
+  function dispatchSearch(val) {
+    const target = getActiveSearchTarget();
+    if (!target) return;
+    target.value = val;
+    target.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function syncGlobalSearchPlaceholder() {
+    const gs = document.getElementById('globalSearchInput');
+    if (!gs) return;
+    const isShown = id => {
+      const el = document.getElementById(id);
+      return el && getComputedStyle(el).display !== 'none';
+    };
+    if (isShown('liveScreen')) {
+      gs.placeholder = '🔍 Buscar canal...';
+      const src = document.getElementById('liveSearch');
+      if (src) gs.value = src.value;
+    } else if (isShown('seriesScreen')) {
+      gs.placeholder = '🔍 Buscar serie...';
+      const src = document.getElementById('seriesSearch');
+      if (src) gs.value = src.value;
+    } else {
+      gs.placeholder = '🔍 Buscar película...';
+      const src = document.getElementById('movieSearch');
+      if (src) gs.value = src.value;
+    }
+  }
+  window.syncGlobalSearchPlaceholder = syncGlobalSearchPlaceholder;
+
+  const gs = document.getElementById('globalSearchInput');
+  if (gs) {
+    gs.addEventListener('input', () => {
+      dispatchSearch(gs.value);
+    });
+  }
+})();
+</script>
 
 
 
@@ -1481,9 +1432,7 @@ $('backButton').addEventListener('click',() => {
 
   function getTopSafe(){
     let top = 0;
-    const header = document.querySelector('header');
     const nav = document.getElementById('globalFixedNav');
-    if(header && isVisible(header)) top = Math.max(top, header.getBoundingClientRect().bottom);
     if(nav && isVisible(nav)) top = Math.max(top, nav.getBoundingClientRect().bottom);
     document.querySelectorAll('.section-sticky-header').forEach(hdr => {
       if(isVisible(hdr)) top = Math.max(top, hdr.getBoundingClientRect().bottom);
@@ -1529,6 +1478,15 @@ $('backButton').addEventListener('click',() => {
         }
         return;
       }
+      if(active.id === 'globalSearchInput'){
+        const catScreen = document.getElementById('catalogScreen');
+        if(catScreen && getComputedStyle(catScreen).display !== 'none' && typeof window.openMovieKeyboard === 'function'){
+          e.preventDefault();
+          e.stopPropagation();
+          window.openMovieKeyboard();
+          return;
+        }
+      }
       if(active.id === 'movieSearch'){
         e.preventDefault();
         e.stopPropagation();
@@ -1538,7 +1496,6 @@ $('backButton').addEventListener('click',() => {
         return;
       }
       if(active.tagName === 'INPUT' || active.tagName === 'TEXTAREA'){
-        // En buscadores, Enter quita foco y baja a resultados si existen
         e.preventDefault();
         active.blur();
         const items = getFocusableItems().filter(el => el !== active && !el.closest('#globalFixedNav'));
@@ -1566,16 +1523,16 @@ $('backButton').addEventListener('click',() => {
       active.tagName === 'TEXTAREA' ||
       active.isContentEditable
     );
-    if(isTextInput && (dir === 'left' || dir === 'right')) return;
+    if(isTextInput && (dir === 'left' || dir === 'right') && active.id !== 'globalSearchInput') return;
 
     const items = getFocusableItems();
     if(!items.length) return;
 
-    // Barra superior de navegación (#globalFixedNav)
-    const navButtons = Array.from(document.querySelectorAll('#globalFixedNav .nav-btn')).filter(isVisible);
-    if(active && navButtons.includes(active)){
+    // Barra superior de navegación (#globalFixedNav) incluyendo el buscador global
+    const navControls = Array.from(document.querySelectorAll('#globalFixedNav .nav-btn, #globalSearchInput')).filter(isVisible);
+    if(active && navControls.includes(active)){
       if(dir === 'left' || dir === 'right'){
-        const next = findNextInRow(navButtons, active, dir);
+        const next = findNextInRow(navControls, active, dir);
         if(next){
           e.preventDefault();
           e.stopPropagation();
@@ -1585,15 +1542,6 @@ $('backButton').addEventListener('click',() => {
         return;
       }
       if(dir === 'down'){
-        const catScreen = document.getElementById('catalogScreen');
-        const movieSearch = document.getElementById('movieSearch');
-        if(catScreen && isVisible(catScreen) && movieSearch && isVisible(movieSearch)){
-          e.preventDefault();
-          e.stopPropagation();
-          movieSearch.focus({preventScroll:true});
-          keepInView(movieSearch);
-          return;
-        }
         const contentItems = items.filter(el => !el.closest('#globalFixedNav'));
         if(contentItems.length){
           e.preventDefault();
@@ -1633,7 +1581,7 @@ $('backButton').addEventListener('click',() => {
       }
     }
 
-    // Navegación espacial general (grillas, tarjetas, formularios, overlays)
+    // Navegación espacial general
     const cur = (active && items.includes(active)) ? active.getBoundingClientRect() : null;
     if(!cur){
       e.preventDefault();
@@ -1676,10 +1624,10 @@ $('backButton').addEventListener('click',() => {
       e.stopPropagation();
       best.focus({preventScroll:true});
       keepInView(best);
-    } else if(dir === 'up' && navButtons.length){
+    } else if(dir === 'up' && navControls.length){
       e.preventDefault();
       e.stopPropagation();
-      const activeNav = navButtons.find(b => b.classList.contains('is-active')) || navButtons[0];
+      const activeNav = navControls.find(b => b.classList && b.classList.contains('is-active')) || navControls[0];
       activeNav.focus({preventScroll:true});
       keepInView(activeNav);
     }
@@ -1702,15 +1650,12 @@ $('backButton').addEventListener('click',() => {
 
 
 <script>
-// =========================================================================
-// CONFIGURACIÓN DE SUPABASE (MISMA LÓGICA QUE user_activation_service.dart)
-// =========================================================================
 window.SUPABASE_ACTIVATION_CONFIG = {
   url: 'https://kzdwbhbxwlcojlwlhdfh.supabase.co',
   anonKey: 'sb_publishable_OVW_-smq1e2useon5121AQ_qPYlI1SG',
-  rpcName: 'validar_codigo_usuario',               // <-- Igual que en user_activation_service.dart
-  serversTable: 'configuracion_iptv',              // <-- Tabla de servidores IPTV
-  table: 'activaciones',                           // <-- Respaldo si no usas RPC
+  rpcName: 'validar_codigo_usuario',
+  serversTable: 'configuracion_iptv',
+  table: 'activaciones',
   codeColumn: 'codigo',
   activeColumn: 'activo',
   codeKey: 'optimus_device_code_v1',
@@ -1923,6 +1868,7 @@ window.SUPABASE_ACTIVATION_CONFIG = {
       el.style.setProperty('display', id === sectionId ? 'block' : 'none', 'important');
     });
     setActiveNav(navKey);
+    if(typeof window.syncGlobalSearchPlaceholder === 'function') window.syncGlobalSearchPlaceholder();
     window.scrollTo({top: 0, behavior: 'instant'});
   }
 
@@ -2006,7 +1952,12 @@ window.SUPABASE_ACTIVATION_CONFIG = {
       if(e.key === 'ArrowRight'){
         e.preventDefault();
         e.stopPropagation();
-        navButtons[(idx + 1) % navButtons.length].focus();
+        if(idx === navButtons.length - 1){
+          const gs = document.getElementById('globalSearchInput');
+          if(gs) gs.focus();
+        } else {
+          navButtons[idx + 1].focus();
+        }
       } else if(e.key === 'ArrowLeft'){
         e.preventDefault();
         e.stopPropagation();
@@ -2043,7 +1994,11 @@ window.SUPABASE_ACTIVATION_CONFIG = {
 (function(){
   function syncStickySectionLayout(){
     const nav = document.getElementById('globalFixedNav');
-    const navBottom = nav ? Math.round(nav.getBoundingClientRect().bottom) : 96;
+    const navBottom = nav ? Math.round(nav.getBoundingClientRect().bottom) : 48;
+    const container = document.querySelector('.container');
+    if (container) {
+      container.style.paddingTop = (navBottom + 4) + 'px';
+    }
     const sections = [
       ['catalogScreen', 'catalogStickyHeader'],
       ['liveScreen', 'liveStickyHeader'],
@@ -2060,8 +2015,8 @@ window.SUPABASE_ACTIVATION_CONFIG = {
       }
       hdr.style.display = 'block';
       hdr.style.top = (navBottom + 2) + 'px';
-      const h = Math.round(hdr.getBoundingClientRect().height || 124);
-      sec.style.paddingTop = (h + 10) + 'px';
+      const h = Math.round(hdr.getBoundingClientRect().height || 52);
+      sec.style.paddingTop = (h + 8) + 'px';
     });
   }
   window.addEventListener('resize', syncStickySectionLayout, {passive:true});
