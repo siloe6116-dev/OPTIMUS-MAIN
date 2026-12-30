@@ -372,130 +372,29 @@ input:focus-visible,
   z-index:10;
 }
 
-/* Detalle de película a pantalla completa (solo Películas) */
+/* Detalle y reproductores */
 .movie-detail {
   display:none;
   position:fixed;
   inset:0;
-  width:100vw;
-  height:100dvh;
-  z-index:1000;
-  background:radial-gradient(circle at 20% 20%, #162b21 0%, #09120e 65%, #060b09 100%);
-  padding:0;
-  overflow:hidden;
-}
-.movie-detail[style*="flex"],
-.movie-detail[style*="block"],
-.movie-detail.active {
-  display:flex !important;
+  z-index:30;
+  background:rgba(0,0,0,.9);
+  padding:15px;
+  overflow:auto;
+  align-items:center;
+  justify-content:center;
 }
 .detail-box {
   width:100%;
-  height:100%;
-  max-width:none !important;
-  max-height:none !important;
-  border:0 !important;
-  border-radius:0 !important;
-  background:transparent !important;
-  padding:clamp(22px, 3.6vw, 48px);
-  display:grid;
-  grid-template-columns:minmax(220px, 320px) minmax(0, 1fr);
-  grid-template-rows:auto minmax(0, 1fr) auto;
-  grid-template-areas:
-    "poster title"
-    "poster desc"
-    "poster actions";
-  column-gap:clamp(24px, 3.6vw, 48px);
-  row-gap:16px;
-  align-items:start;
-  overflow:hidden;
-}
-.detail-box img#detailPoster {
-  grid-area:poster;
-  width:100% !important;
-  max-width:320px;
-  height:auto !important;
-  max-height:calc(100dvh - clamp(44px, 7.2vw, 96px)) !important;
-  aspect-ratio:2/3;
-  object-fit:cover;
-  border-radius:14px;
+  max-width:460px;
+  background:#1b1b1b;
   border:1px solid #2D684B;
-  box-shadow:0 20px 50px rgba(0, 0, 0, .65);
-  margin:0 !important;
+  border-radius:12px;
+  padding:15px;
 }
-.detail-box h3#detailTitle {
-  grid-area:title;
-  text-align:left !important;
-  font-size:clamp(24px, 3vw, 42px);
-  line-height:1.15;
-  color:#fff;
-  margin:0 !important;
-}
-.detail-box p#detailDescription {
-  grid-area:desc;
-  color:#e4efe9 !important;
-  font-size:clamp(15px, 1.55vw, 21px) !important;
-  line-height:1.6 !important;
-  max-width:78ch;
-  height:100%;
-  min-height:0;
-  overflow-y:auto;
-  scrollbar-width:none;
-  padding-right:4px;
-  align-self:stretch;
-}
-.detail-box p#detailDescription::-webkit-scrollbar { display:none; }
-.detail-box p#detailDescription:empty {
-  display:none;
-}
-
-/* Acciones en fila limpia debajo de la sinopsis (sin encimarse) */
-.detail-actions {
-  grid-area:actions;
-  display:flex;
-  flex-direction:column;
-  gap:8px;
-  width:100%;
-  max-width:520px;
-  padding-top:6px;
-}
-.detail-box button {
-  width:100%;
-  min-height:46px;
-  font-size:clamp(13px, 1.15vw, 15px);
-  margin-top:0 !important;
-  border-radius:10px;
-}
-
-@media (max-width: 720px) {
-  .detail-box {
-    grid-template-columns:1fr;
-    grid-template-rows:auto auto minmax(0, 1fr) auto;
-    grid-template-areas:
-      "poster"
-      "title"
-      "desc"
-      "actions";
-    padding:18px 16px 24px;
-    row-gap:12px;
-    overflow-y:auto;
-  }
-  .detail-box img#detailPoster {
-    max-width:190px;
-    max-height:285px !important;
-    margin:0 auto !important;
-  }
-  .detail-box h3#detailTitle {
-    text-align:center !important;
-  }
-  .detail-box p#detailDescription {
-    height:auto;
-    max-height:32dvh;
-  }
-  .detail-actions {
-    max-width:none;
-  }
-}
+.detail-box img { display:block; width:120px; max-height:180px; object-fit:cover; margin:0 auto 12px; }
+.detail-box h3 { text-align:center; margin-bottom:10px; }
+.detail-box p { color:#aaa; font-size:12px; line-height:1.5; }
 
 #moviePlayerScreen, #livePlayerScreen, #seriesPlayer {
   display:none;
@@ -529,6 +428,74 @@ input:focus-visible,
   background:#261b1bdf; border:1px solid #754444; border-radius:8px; padding:10px; font-size:12px;
 }
 #moviePlayerMessage.show, #livePlayerMessage.show { display:block; }
+
+
+/* Botones del reproductor de películas para Chromecast / D-pad */
+#moviePlayerScreen .player-topbar {
+  transition: opacity .25s ease;
+}
+#moviePlayerScreen .player-controls {
+  position:absolute;
+  left:0;
+  right:0;
+  bottom:0;
+  z-index:4;
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:12px 16px calc(14px + env(safe-area-inset-bottom, 0px));
+  background:linear-gradient(transparent, #000d 45%, #000f);
+  transition:opacity .25s ease;
+  overflow-x:auto;
+  scrollbar-width:none;
+}
+#moviePlayerScreen .player-controls::-webkit-scrollbar { display:none; }
+#moviePlayerScreen.controls-hidden .player-topbar,
+#moviePlayerScreen.controls-hidden .player-controls {
+  opacity:0;
+  pointer-events:none;
+}
+#moviePlayerScreen .player-btn {
+  flex:0 0 auto;
+  min-width:84px;
+  height:42px;
+  padding:0 12px;
+  border-radius:10px;
+  background:#14251Dee;
+  color:#f5f2eb;
+  border:1px solid #365846;
+  font-size:12px;
+  font-weight:700;
+  white-space:nowrap;
+}
+#moviePlayerScreen .player-btn.primary {
+  background:var(--gold);
+  color:#07150E;
+  border-color:#9ef0c4;
+}
+#moviePlayerScreen .player-time {
+  min-width:110px;
+  text-align:center;
+  font-size:13px;
+  color:#dce7e1;
+  font-variant-numeric:tabular-nums;
+}
+#moviePlayerScreen .player-progress-wrap {
+  flex:1 1 160px;
+  min-width:90px;
+  max-width:520px;
+  height:8px;
+  background:#ffffff30;
+  border-radius:999px;
+  overflow:hidden;
+}
+#moviePlayerScreen .player-progress-bar {
+  height:100%;
+  width:0%;
+  background:var(--gold);
+}
 
 /* Activación Supabase */
 #supabaseActivationOverlay {
@@ -693,6 +660,12 @@ body:has(#connectionScreen:not([style*="display: none"])) .container {
   text-overflow: ellipsis;
 }
 
+.detail-box {
+  max-width: min(92vw, 560px);
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+
 .supa-box {
   width: min(94vw, 560px);
   padding: clamp(18px, 3.5vw, 34px);
@@ -836,20 +809,28 @@ body:has(#connectionScreen:not([style*="display: none"])) .container {
     <img id="detailPoster" src="" alt="">
     <h3 id="detailTitle"></h3>
     <p id="detailDescription"></p>
-    <div class="detail-actions">
-      <button class="full" id="prepareMovieButton">REPRODUCIR</button>
-      <button class="secondary full" id="closeDetail">CERRAR</button>
-    </div>
+    <button class="full" id="prepareMovieButton">REPRODUCIR</button>
+    <button class="secondary full" id="closeDetail">CERRAR</button>
   </div>
 </div>
 
 <div id="moviePlayerScreen">
-  <video id="movieVideo" controls playsinline webkit-playsinline preload="metadata"></video>
+  <video id="movieVideo" playsinline webkit-playsinline preload="metadata"></video>
   <div class="player-topbar">
     <div id="moviePlayerTitle" class="player-title">PERCIA IPTV</div>
-    <button id="closeMoviePlayer" type="button">×</button>
   </div>
   <div id="moviePlayerMessage"></div>
+  <div class="player-controls" id="moviePlayerControls">
+    <div class="player-progress-wrap" aria-hidden="true">
+      <div class="player-progress-bar" id="movieProgressBar"></div>
+    </div>
+    <button class="player-btn" id="movieRewindBtn" type="button" tabindex="0">⏪ -10s</button>
+    <button class="player-btn primary" id="moviePlayPauseBtn" type="button" tabindex="0">⏸ PAUSAR</button>
+    <button class="player-btn" id="movieForwardBtn" type="button" tabindex="0">⏩ +10s</button>
+    <button class="player-btn" id="movieFullscreenBtn" type="button" tabindex="0">⛶ PANTALLA</button>
+    <span class="player-time" id="movieTimeLabel">00:00 / 00:00</span>
+    <button class="player-btn" id="movieExitBtn" type="button" tabindex="0">✕ SALIR</button>
+  </div>
 </div>
 
 <div id="supabaseActivationOverlay">
@@ -1032,6 +1013,104 @@ $('backButton')?.addEventListener('click', () => {
 <script src="js/series.js"></script>
 
 <script>
+// Botones, barra de progreso y auto-ocultado (5s) de #moviePlayerScreen para Chromecast
+(function () {
+  const screen = document.getElementById('moviePlayerScreen');
+  const video = document.getElementById('movieVideo');
+  const playBtn = document.getElementById('moviePlayPauseBtn');
+  const rewBtn = document.getElementById('movieRewindBtn');
+  const fwdBtn = document.getElementById('movieForwardBtn');
+  const fsBtn = document.getElementById('movieFullscreenBtn');
+  const exitBtn = document.getElementById('movieExitBtn');
+  const bar = document.getElementById('movieProgressBar');
+  const timeLabel = document.getElementById('movieTimeLabel');
+  if (!screen || !video) return;
+
+  const HIDE_DELAY = 5000;
+  let hideTimer = null;
+
+  const fmt = s => {
+    if (!Number.isFinite(s) || s < 0) return '00:00';
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60);
+    return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+  };
+
+  function showControls(focusPlay) {
+    screen.classList.remove('controls-hidden');
+    syncPlayState();
+    syncTime();
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => {
+      if (screen.classList.contains('active')) {
+        screen.classList.add('controls-hidden');
+      }
+    }, HIDE_DELAY);
+    if (focusPlay) setTimeout(() => playBtn?.focus({ preventScroll: true }), 40);
+  }
+  window.showMoviePlayerControls = showControls;
+
+  async function closePlayer() {
+    clearTimeout(hideTimer);
+    screen.classList.remove('active', 'controls-hidden');
+    try { video.pause(); } catch (_) {}
+    if (typeof window.closeMoviePlayer === 'function') {
+      try { await window.closeMoviePlayer(); } catch (_) {}
+    }
+  }
+  window.closeMoviePlayerScreen = closePlayer;
+
+  function syncPlayState() {
+    if (!playBtn) return;
+    playBtn.textContent = video.paused ? '▶ REPRODUCIR' : '⏸ PAUSAR';
+  }
+
+  function syncTime() {
+    const cur = video.currentTime || 0;
+    const dur = video.duration || 0;
+    if (timeLabel) timeLabel.textContent = `${fmt(cur)} / ${fmt(dur)}`;
+    if (bar) bar.style.width = dur > 0 ? `${Math.min(100, (cur / dur) * 100)}%` : '0%';
+  }
+
+  playBtn?.addEventListener('click', () => {
+    if (video.paused) video.play().catch(() => {});
+    else video.pause();
+    showControls(false);
+  });
+  rewBtn?.addEventListener('click', () => {
+    video.currentTime = Math.max(0, (video.currentTime || 0) - 10);
+    showControls(false);
+  });
+  fwdBtn?.addEventListener('click', () => {
+    const dur = Number.isFinite(video.duration) ? video.duration : Infinity;
+    video.currentTime = Math.min(dur, (video.currentTime || 0) + 10);
+    showControls(false);
+  });
+  fsBtn?.addEventListener('click', () => {
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else screen.requestFullscreen?.().catch(() => video.webkitEnterFullscreen?.());
+    showControls(false);
+  });
+  exitBtn?.addEventListener('click', closePlayer);
+
+  screen.addEventListener('pointerdown', e => {
+    if (e.target.closest('#moviePlayerControls')) return;
+    if (screen.classList.contains('active')) showControls(false);
+  });
+
+  video.addEventListener('play', syncPlayState);
+  video.addEventListener('pause', syncPlayState);
+  video.addEventListener('timeupdate', syncTime);
+  video.addEventListener('loadedmetadata', syncTime);
+
+  window.resetMoviePlayerControls = function () {
+    clearTimeout(hideTimer);
+    screen.classList.remove('controls-hidden');
+  };
+})();
+</script>
+
+<script>
 // Buscador global sincronizado con Películas, TV en vivo y Series
 (function(){
   const gs = document.getElementById('globalSearchInput');
@@ -1132,9 +1211,11 @@ $('backButton')?.addEventListener('click', () => {
     const scr = activeScreen();
     const bands = [];
 
+    // Banda 0: Barra fija superior (SERVIDORES, PELÍCULAS, TV EN VIVO, SERIES, FAVORITOS, Buscar)
     const nav = Array.from(document.querySelectorAll('#globalFixedNav .nav-btn, #globalSearchInput')).filter(visible);
     if (nav.length) bands.push({ type: 'nav', items: nav });
 
+    // Caso especial: Detalle de Serie abierto (Temporadas a la izquierda, Episodios a la derecha)
     if (isSeriesDetailOpen()) {
       const backBtn = document.getElementById('seriesDetailBack');
       if (backBtn && visible(backBtn)) bands.push({ type: 'extra', items: [backBtn] });
@@ -1147,10 +1228,13 @@ $('backButton')?.addEventListener('click', () => {
       return bands;
     }
 
+    // Banda 1: Categorías (VOD | ... , TV en vivo, Series, o filtros de Favoritos)
     const cats = Array.from(scr.querySelectorAll('.category-list .category-chip')).filter(visible);
     if (cats.length) bands.push({ type: 'cats', items: cats });
 
+    // Bandas 2..N: Filas de tarjetas (Películas, Canales en vivo, Series, Favoritos, Perfiles)
     let cards = Array.from(scr.querySelectorAll('.movie-card, .live-channel-card, .favorite-card-wrap, .profile')).filter(visible);
+    // Respaldo para Series / Live si series.js o live.js renderiza con otra clase dentro del grid
     if (!cards.length) {
       const grid = scr.querySelector('#seriesGrid, #liveGrid, #movieGrid, .movie-grid');
       if (grid && visible(grid)) {
@@ -1170,6 +1254,7 @@ $('backButton')?.addEventListener('click', () => {
       bands.push({ type: 'grid', items: r.items });
     });
 
+    // Banda final: botones visibles fuera de la grilla (CARGAR MÁS, ACTUALIZAR LISTA, VOLVER)
     const extras = Array.from(scr.querySelectorAll('button:not([disabled])')).filter(el =>
       visible(el) &&
       !el.closest('#globalFixedNav') &&
@@ -1290,11 +1375,55 @@ $('backButton')?.addEventListener('click', () => {
     });
 
     if (ov) {
-      const isVodPlayer = ov.id === 'moviePlayerScreen' || ov.id === 'seriesPlayer';
+      if (ov.id === 'moviePlayerScreen') {
+        const video = ov.querySelector('video');
+        const btns = Array.from(ov.querySelectorAll('#moviePlayerControls button:not([disabled])')).filter(visible);
+        const onButton = active && btns.includes(active);
+        const hidden = ov.classList.contains('controls-hidden');
+
+        if (isBack(e)) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          window.closeMoviePlayerScreen?.();
+          return;
+        }
+        if (isOk(e)) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (hidden) {
+            window.showMoviePlayerControls?.(true);
+            return;
+          }
+          window.showMoviePlayerControls?.(false);
+          if (onButton) active.click();
+          else if (video) {
+            if (video.paused) video.play().catch(() => {});
+            else video.pause();
+          }
+          return;
+        }
+        if (dir) {
+          e.preventDefault(); e.stopImmediatePropagation();
+          if (hidden) {
+            window.showMoviePlayerControls?.(true);
+            return;
+          }
+          window.showMoviePlayerControls?.(false);
+          if (btns.length) {
+            const idx = Math.max(0, btns.indexOf(active));
+            const next = (dir === 'right' || dir === 'down')
+              ? (idx + 1) % btns.length
+              : (idx - 1 + btns.length) % btns.length;
+            btns[next].focus();
+          }
+          return;
+        }
+        return;
+      }
+
+      const isVodPlayer = ov.id === 'seriesPlayer';
       const video = isVodPlayer ? ov.querySelector('video') : null;
 
       if (isVodPlayer && video) {
-        const closeBtn = ov.querySelector('#closeMoviePlayer, #seriesPlayerClose');
+        const closeBtn = ov.querySelector('#seriesPlayerClose');
 
         if (isBack(e)) {
           e.preventDefault(); e.stopImmediatePropagation();
@@ -1408,6 +1537,7 @@ $('backButton')?.addEventListener('click', () => {
 
     const band = bands[bIdx];
 
+    // Navegación dividida en Detalle de Serie: Temporadas (izquierda) <-> Episodios (derecha)
     if (band.type === 'series_split') {
       const inSeason = band.seasons.includes(active);
       const sIdx = band.seasons.indexOf(active);
@@ -1480,7 +1610,6 @@ $('backButton')?.addEventListener('click', () => {
     }
   }
 
-  document.addEventListener('keydown', handleKey, true);
   window.addEventListener('keydown', handleKey, true);
 })();
 </script>
@@ -1591,6 +1720,7 @@ window.SUPABASE_ACTIVATION_CONFIG = {
         Promise.resolve(window.openSeries?.()).then(() => {
           const firstChip = document.querySelector('#seriesCategoryList .category-chip');
           if (firstChip && document.activeElement && document.activeElement.closest('#globalFixedNav')) {
+            // Keep top nav active until user presses Down, then motor único jumps straight to #seriesCategoryList
           }
         });
       }
@@ -1610,4 +1740,3 @@ window.SUPABASE_ACTIVATION_CONFIG = {
 <script>loadProfiles?.();</script>
 </body>
 </html>
-```[cite: 3, 4, 5]
