@@ -372,29 +372,130 @@ input:focus-visible,
   z-index:10;
 }
 
-/* Detalle y reproductores */
+/* Detalle de película a pantalla completa (solo Películas) */
 .movie-detail {
   display:none;
   position:fixed;
   inset:0;
-  z-index:30;
-  background:rgba(0,0,0,.9);
-  padding:15px;
-  overflow:auto;
-  align-items:center;
-  justify-content:center;
+  width:100vw;
+  height:100dvh;
+  z-index:1000;
+  background:radial-gradient(circle at 20% 20%, #162b21 0%, #09120e 65%, #060b09 100%);
+  padding:0;
+  overflow:hidden;
+}
+.movie-detail[style*="flex"],
+.movie-detail[style*="block"],
+.movie-detail.active {
+  display:flex !important;
 }
 .detail-box {
   width:100%;
-  max-width:460px;
-  background:#1b1b1b;
-  border:1px solid #2D684B;
-  border-radius:12px;
-  padding:15px;
+  height:100%;
+  max-width:none !important;
+  max-height:none !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  padding:clamp(22px, 3.6vw, 48px);
+  display:grid;
+  grid-template-columns:minmax(220px, 320px) minmax(0, 1fr);
+  grid-template-rows:auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    "poster title"
+    "poster desc"
+    "poster actions";
+  column-gap:clamp(24px, 3.6vw, 48px);
+  row-gap:16px;
+  align-items:start;
+  overflow:hidden;
 }
-.detail-box img { display:block; width:120px; max-height:180px; object-fit:cover; margin:0 auto 12px; }
-.detail-box h3 { text-align:center; margin-bottom:10px; }
-.detail-box p { color:#aaa; font-size:12px; line-height:1.5; }
+.detail-box img#detailPoster {
+  grid-area:poster;
+  width:100% !important;
+  max-width:320px;
+  height:auto !important;
+  max-height:calc(100dvh - clamp(44px, 7.2vw, 96px)) !important;
+  aspect-ratio:2/3;
+  object-fit:cover;
+  border-radius:14px;
+  border:1px solid #2D684B;
+  box-shadow:0 20px 50px rgba(0, 0, 0, .65);
+  margin:0 !important;
+}
+.detail-box h3#detailTitle {
+  grid-area:title;
+  text-align:left !important;
+  font-size:clamp(24px, 3vw, 42px);
+  line-height:1.15;
+  color:#fff;
+  margin:0 !important;
+}
+.detail-box p#detailDescription {
+  grid-area:desc;
+  color:#e4efe9 !important;
+  font-size:clamp(15px, 1.55vw, 21px) !important;
+  line-height:1.6 !important;
+  max-width:78ch;
+  height:100%;
+  min-height:0;
+  overflow-y:auto;
+  scrollbar-width:none;
+  padding-right:4px;
+  align-self:stretch;
+}
+.detail-box p#detailDescription::-webkit-scrollbar { display:none; }
+.detail-box p#detailDescription:empty {
+  display:none;
+}
+
+/* Acciones en fila limpia debajo de la sinopsis (sin encimarse) */
+.detail-actions {
+  grid-area:actions;
+  display:flex;
+  flex-direction:column;
+  gap:8px;
+  width:100%;
+  max-width:520px;
+  padding-top:6px;
+}
+.detail-box button {
+  width:100%;
+  min-height:46px;
+  font-size:clamp(13px, 1.15vw, 15px);
+  margin-top:0 !important;
+  border-radius:10px;
+}
+
+@media (max-width: 720px) {
+  .detail-box {
+    grid-template-columns:1fr;
+    grid-template-rows:auto auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "poster"
+      "title"
+      "desc"
+      "actions";
+    padding:18px 16px 24px;
+    row-gap:12px;
+    overflow-y:auto;
+  }
+  .detail-box img#detailPoster {
+    max-width:190px;
+    max-height:285px !important;
+    margin:0 auto !important;
+  }
+  .detail-box h3#detailTitle {
+    text-align:center !important;
+  }
+  .detail-box p#detailDescription {
+    height:auto;
+    max-height:32dvh;
+  }
+  .detail-actions {
+    max-width:none;
+  }
+}
 
 #moviePlayerScreen, #livePlayerScreen, #seriesPlayer {
   display:none;
@@ -592,12 +693,6 @@ body:has(#connectionScreen:not([style*="display: none"])) .container {
   text-overflow: ellipsis;
 }
 
-.detail-box {
-  max-width: min(92vw, 560px);
-  max-height: 88dvh;
-  overflow-y: auto;
-}
-
 .supa-box {
   width: min(94vw, 560px);
   padding: clamp(18px, 3.5vw, 34px);
@@ -741,8 +836,10 @@ body:has(#connectionScreen:not([style*="display: none"])) .container {
     <img id="detailPoster" src="" alt="">
     <h3 id="detailTitle"></h3>
     <p id="detailDescription"></p>
-    <button class="full" id="prepareMovieButton">REPRODUCIR</button>
-    <button class="secondary full" id="closeDetail">CERRAR</button>
+    <div class="detail-actions">
+      <button class="full" id="prepareMovieButton">REPRODUCIR</button>
+      <button class="secondary full" id="closeDetail">CERRAR</button>
+    </div>
   </div>
 </div>
 
@@ -1035,11 +1132,9 @@ $('backButton')?.addEventListener('click', () => {
     const scr = activeScreen();
     const bands = [];
 
-    // Banda 0: Barra fija superior (SERVIDORES, PELÍCULAS, TV EN VIVO, SERIES, FAVORITOS, Buscar)
     const nav = Array.from(document.querySelectorAll('#globalFixedNav .nav-btn, #globalSearchInput')).filter(visible);
     if (nav.length) bands.push({ type: 'nav', items: nav });
 
-    // Caso especial: Detalle de Serie abierto (Temporadas a la izquierda, Episodios a la derecha)
     if (isSeriesDetailOpen()) {
       const backBtn = document.getElementById('seriesDetailBack');
       if (backBtn && visible(backBtn)) bands.push({ type: 'extra', items: [backBtn] });
@@ -1052,13 +1147,10 @@ $('backButton')?.addEventListener('click', () => {
       return bands;
     }
 
-    // Banda 1: Categorías (VOD | ... , TV en vivo, Series, o filtros de Favoritos)
     const cats = Array.from(scr.querySelectorAll('.category-list .category-chip')).filter(visible);
     if (cats.length) bands.push({ type: 'cats', items: cats });
 
-    // Bandas 2..N: Filas de tarjetas (Películas, Canales en vivo, Series, Favoritos, Perfiles)
     let cards = Array.from(scr.querySelectorAll('.movie-card, .live-channel-card, .favorite-card-wrap, .profile')).filter(visible);
-    // Respaldo para Series / Live si series.js o live.js renderiza con otra clase dentro del grid
     if (!cards.length) {
       const grid = scr.querySelector('#seriesGrid, #liveGrid, #movieGrid, .movie-grid');
       if (grid && visible(grid)) {
@@ -1078,7 +1170,6 @@ $('backButton')?.addEventListener('click', () => {
       bands.push({ type: 'grid', items: r.items });
     });
 
-    // Banda final: botones visibles fuera de la grilla (CARGAR MÁS, ACTUALIZAR LISTA, VOLVER)
     const extras = Array.from(scr.querySelectorAll('button:not([disabled])')).filter(el =>
       visible(el) &&
       !el.closest('#globalFixedNav') &&
@@ -1317,7 +1408,6 @@ $('backButton')?.addEventListener('click', () => {
 
     const band = bands[bIdx];
 
-    // Navegación dividida en Detalle de Serie: Temporadas (izquierda) <-> Episodios (derecha)
     if (band.type === 'series_split') {
       const inSeason = band.seasons.includes(active);
       const sIdx = band.seasons.indexOf(active);
@@ -1501,7 +1591,6 @@ window.SUPABASE_ACTIVATION_CONFIG = {
         Promise.resolve(window.openSeries?.()).then(() => {
           const firstChip = document.querySelector('#seriesCategoryList .category-chip');
           if (firstChip && document.activeElement && document.activeElement.closest('#globalFixedNav')) {
-            // Keep top nav active until user presses Down, then motor único jumps straight to #seriesCategoryList
           }
         });
       }
@@ -1521,3 +1610,4 @@ window.SUPABASE_ACTIVATION_CONFIG = {
 <script>loadProfiles?.();</script>
 </body>
 </html>
+```[cite: 3, 4, 5]
