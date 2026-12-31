@@ -34,22 +34,71 @@ let liveFilteredChannels = [];
 let liveCurrentCategory = 'all';
 let liveHls = null;
 let liveHideTimer = null;
+let currentLiveChannel = null;
 let lastFocusedLiveChannelId = null;
 let lastFocusedLiveCardEl = null;
 const liveScreen = $('liveScreen');
 const livePlayerScreen = $('livePlayerScreen');
 const liveVideo = $('liveVideo');
 
-// Botón de favorito flotante alineado junto al icono de volumen
+// Botón de favorito integrado en la barra inferior junto a los demás controles
 function ensureLiveFavWrap() {
+  const controls = document.getElementById('livePlayerControls');
+  if (!controls) return null;
   let wrap = document.getElementById('liveFavBtnWrap');
-  if (!wrap && livePlayerScreen) {
+  if (!wrap) {
     wrap = document.createElement('div');
     wrap.id = 'liveFavBtnWrap';
-    wrap.style.cssText = 'position:absolute;right:122px;bottom:22px;z-index:25;transition:opacity 0.2s ease;';
-    livePlayerScreen.appendChild(wrap);
+  }
+  wrap.style.setProperty('position', 'static', 'important');
+  wrap.style.setProperty('inset', 'auto', 'important');
+  wrap.style.setProperty('right', 'auto', 'important');
+  wrap.style.setProperty('bottom', 'auto', 'important');
+  wrap.style.setProperty('display', 'inline-flex', 'important');
+  wrap.style.setProperty('align-items', 'center', 'important');
+  wrap.style.setProperty('flex', '0 0 auto', 'important');
+  wrap.style.setProperty('margin', '0', 'important');
+
+  const exitBtn = document.getElementById('liveExitBtn');
+  if (exitBtn && exitBtn.parentNode === controls) {
+    if (wrap.parentNode !== controls || wrap.nextSibling !== exitBtn) {
+      controls.insertBefore(wrap, exitBtn);
+    }
+  } else if (wrap.parentNode !== controls) {
+    controls.appendChild(wrap);
   }
   return wrap;
+}
+
+function styleLiveFavButton(favBtn) {
+  if (!favBtn) return;
+  favBtn.classList.add('detail-fav-btn', 'player-btn');
+  const props = {
+    position: 'static',
+    inset: 'auto',
+    top: 'auto',
+    right: 'auto',
+    bottom: 'auto',
+    left: 'auto',
+    flex: '0 0 auto',
+    'min-width': '48px',
+    width: '48px',
+    height: '42px',
+    padding: '0 10px',
+    margin: '0',
+    'border-radius': '10px',
+    background: '#14251Dee',
+    border: '1px solid #365846',
+    color: '#fff',
+    'font-size': '17px',
+    display: 'inline-flex',
+    'align-items': 'center',
+    'justify-content': 'center',
+    cursor: 'pointer',
+    'z-index': 'auto',
+    transform: 'none'
+  };
+  Object.entries(props).forEach(([k, v]) => favBtn.style.setProperty(k, v, 'important'));
 }
 
 function updateLiveFavButton(ch) {
@@ -58,13 +107,13 @@ function updateLiveFavButton(ch) {
   if (!wrap) return;
   wrap.replaceChildren();
   const favBtn = PerciaFavorites.button('live', ch);
-  favBtn.classList.add('detail-fav-btn');
-  favBtn.style.cssText =
-    'position:static!important;width:36px!important;height:36px!important;padding:0!important;' +
-    'border-radius:50%!important;background:rgba(11,20,17,0.82)!important;border:2px solid #27A36A!important;' +
-    'color:#fff!important;font-size:17px!important;display:inline-flex!important;' +
-    'align-items:center!important;justify-content:center!important;cursor:pointer!important;';
+  styleLiveFavButton(favBtn);
   wrap.appendChild(favBtn);
+
+  requestAnimationFrame(() => {
+    ensureLiveFavWrap();
+    styleLiveFavButton(wrap.firstElementChild);
+  });
 }
 
 // Catálogo global de TV en Vivo para búsqueda instantánea en todo el servidor
@@ -257,12 +306,12 @@ function renderLiveChannels() {
 }
 
 let liveSearchDebounceTimer = null;
-$('liveSearch').addEventListener('input', () => {
+$('liveSearch')?.addEventListener('input', () => {
   if (liveSearchDebounceTimer) clearTimeout(liveSearchDebounceTimer);
   liveSearchDebounceTimer = setTimeout(applyLiveSearch, 180);
 });
-$('openLiveButton').addEventListener('click',openLiveTV);
-$('liveBackButton').addEventListener('click',()=>{liveScreen.style.display='none';$('catalogScreen').style.display='block';window.scrollTo({top:0,behavior:'smooth'});});
+$('openLiveButton')?.addEventListener('click',openLiveTV);
+$('liveBackButton')?.addEventListener('click',()=>{liveScreen.style.display='none';$('catalogScreen').style.display='block';window.scrollTo({top:0,behavior:'smooth'});});
 
 function liveStreamUrl(ch) {
   const base=normalizeServer(activeProfile.server);
@@ -272,31 +321,40 @@ function liveStreamUrl(ch) {
 }
 function showLivePlayerError(text) {
   const el=$('livePlayerMessage');
+  if (!el) return;
   el.textContent=text;
   el.classList.add('show');
 }
-function showLiveControls(){
-  $('livePlayerTopbar').classList.remove('hidden');
-  $('backLivePlayer').classList.remove('hidden');
+function setLiveFavVisibility(visible) {
   const favWrap = document.getElementById('liveFavBtnWrap');
-  if (favWrap) {
-    favWrap.classList.remove('hidden');
-    favWrap.style.opacity = '1';
-    favWrap.style.pointerEvents = 'auto';
-  }
+  if (!favWrap) return;
+  favWrap.classList.toggle('hidden', !visible);
+  favWrap.style.opacity = visible ? '1' : '0';
+  favWrap.style.pointerEvents = visible ? 'auto' : 'none';
+}
+function showLiveControls(focusPlay = false){
+  if (!livePlayerScreen) return;
+  livePlayerScreen.classList.remove('controls-hidden');
+  $('livePlayerTopbar')?.classList.remove('hidden');
+  $('backLivePlayer')?.classList.remove('hidden');
+  setLiveFavVisibility(true);
   clearTimeout(liveHideTimer);
   liveHideTimer=setTimeout(()=>{
-    $('livePlayerTopbar').classList.add('hidden');
-    $('backLivePlayer').classList.add('hidden');
-    const fw = document.getElementById('liveFavBtnWrap');
-    if (fw) {
-      fw.classList.add('hidden');
-      fw.style.opacity = '0';
-      fw.style.pointerEvents = 'none';
-    }
+    if (!livePlayerScreen.classList.contains('active')) return;
+    livePlayerScreen.classList.add('controls-hidden');
+    $('livePlayerTopbar')?.classList.add('hidden');
+    $('backLivePlayer')?.classList.add('hidden');
+    setLiveFavVisibility(false);
   },5000);
+  if (focusPlay) {
+    setTimeout(() => $('livePlayPauseBtn')?.focus({ preventScroll: true }), 40);
+  }
 }
+window.showLivePlayerControls = showLiveControls;
+
 async function playLiveChannel(ch) {
+  if (!ch || !activeProfile) return;
+  currentLiveChannel = ch;
   stopLivePlayback();
   lastFocusedLiveChannelId = String(ch.stream_id ?? '');
   $('livePlayerTitle').textContent=ch.name||'TV EN VIVO';
@@ -304,7 +362,7 @@ async function playLiveChannel(ch) {
   $('livePlayerMessage').textContent='Conectando al canal...';
   livePlayerScreen.classList.add('active');
   updateLiveFavButton(ch);
-  showLiveControls();
+  showLiveControls(true);
   const url=liveStreamUrl(ch);
   liveVideo.onerror=()=>showLivePlayerError('No se pudo abrir el flujo HLS. Verifica que tu servidor Xtream permita enlaces .m3u8 y que el canal esté activo.');
   if(window.Hls && Hls.isSupported()){
@@ -366,6 +424,9 @@ async function playLiveChannel(ch) {
     showLivePlayerError('Este WebView no admite HLS. Actualiza Android System WebView o Chrome.');
   }
 }
+window.reloadLiveChannel = function() {
+  if (currentLiveChannel) playLiveChannel(currentLiveChannel);
+};
 function stopLivePlayback(){clearTimeout(liveHideTimer);if(liveHls){liveHls.destroy();liveHls=null;}liveVideo.pause();liveVideo.removeAttribute('src');liveVideo.load();}
 function restoreLastLiveChannelFocus(){
   let target = (lastFocusedLiveCardEl && document.body.contains(lastFocusedLiveCardEl))
@@ -395,33 +456,20 @@ function restoreLastLiveChannelFocus(){
 }
 function closeLivePlayer(){
   stopLivePlayback();
-  livePlayerScreen.classList.remove('active');
+  livePlayerScreen.classList.remove('active', 'controls-hidden');
   restoreLastLiveChannelFocus();
 }
-$('closeLivePlayer').addEventListener('click',closeLivePlayer);
-$('backLivePlayer').addEventListener('click',closeLivePlayer);
+window.closeLivePlayer = closeLivePlayer;
+$('closeLivePlayer')?.addEventListener('click',closeLivePlayer);
+$('backLivePlayer')?.addEventListener('click',closeLivePlayer);
 
-window.handleAndroidBack = function() {
-  if (livePlayerScreen.classList.contains('active')) {
-    closeLivePlayer();
-    return true;
-  }
-  return false;
-};
-document.addEventListener('keydown', event => {
-  if ((event.key === 'Escape' || event.key === 'Backspace') &&
-      livePlayerScreen.classList.contains('active')) {
-    event.preventDefault();
-    closeLivePlayer();
-  }
-});
 function revealLiveOverlay(e){
-  if (e.target && e.target.closest && e.target.closest('#backLivePlayer,#closeLivePlayer,#liveFavBtnWrap')) return;
-  showLiveControls();
+  if (e.target && e.target.closest && e.target.closest('#backLivePlayer,#livePlayerControls,#liveFavBtnWrap')) return;
+  showLiveControls(false);
 }
-livePlayerScreen.addEventListener('pointerdown', revealLiveOverlay, true);
-livePlayerScreen.addEventListener('touchstart', revealLiveOverlay, {capture:true, passive:true});
-livePlayerScreen.addEventListener('click', revealLiveOverlay, true);
+livePlayerScreen?.addEventListener('pointerdown', revealLiveOverlay, true);
+livePlayerScreen?.addEventListener('touchstart', revealLiveOverlay, {capture:true, passive:true});
+livePlayerScreen?.addEventListener('click', revealLiveOverlay, true);
 
 /* ================= Teclado virtual D-pad para TV en Vivo ================= */
 (function(){
