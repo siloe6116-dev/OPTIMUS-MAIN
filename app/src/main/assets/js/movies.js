@@ -1,4 +1,3 @@
-
 /* =========================================================
    Módulo aislado: Películas (Optimus IPTV)
    ========================================================= */
@@ -471,9 +470,11 @@ let movieCandidateIdx = 0;
 let moviePlaybackToken = 0;
 let movieFallbackTimer = null;
 let playingMovie = null;
+let movieHasStarted = false;
+let movieVlcTriggeredToken = 0;
 
-function launchMovieExternalVlc(url, title = 'Película') {
-  if (!url) return false;
+function launchMovieExternalVlc(url, title = 'Película', allowIntent = false) {
+  if (!url || movieHasStarted) return false;
   try {
     if (window.AndroidPlayer && typeof window.AndroidPlayer.openExternal === 'function') {
       window.AndroidPlayer.openExternal(url, title);
@@ -484,6 +485,7 @@ function launchMovieExternalVlc(url, title = 'Película') {
       return true;
     }
   } catch (_) {}
+  if (!allowIntent) return false;
   try {
     const clean = url.replace(/^https?:\/\//i, '');
     const scheme = /^https:\/\//i.test(url) ? 'https' : 'http';
@@ -539,30 +541,33 @@ function showMovieControls(focusPlay = false) {
   }
 }
 
-function scheduleNextMovieCandidate(token, index) {
+function scheduleNextMovieCandidate(token, index, errorCode = 0) {
   clearMovieFallbackTimer();
+  if (token !== moviePlaybackToken || movieHasStarted) return;
+
   const nextIdx = index + 1;
   if (nextIdx >= movieCandidates.length) {
     const fallbackUrl = currentMovieUrl || movieCandidates[0] || '';
     const title = playingMovie?.name || 'Película';
-    launchMovieExternalVlc(fallbackUrl, title);
+    const isHardCodecOrSrcError = errorCode === 4 || errorCode === 3;
+    if (movieVlcTriggeredToken !== token) {
+      movieVlcTriggeredToken = token;
+      launchMovieExternalVlc(fallbackUrl, title, isHardCodecOrSrcError);
+    }
     showPlayerMessage('No se pudo reproducir la película. Pulsa REPRODUCIR o comprueba el formato en este dispositivo.');
     return;
   }
   movieFallbackTimer = setTimeout(() => {
-    if (token !== moviePlaybackToken) return;
+    if (token !== moviePlaybackToken || movieHasStarted) return;
     playMovieCandidateAt(nextIdx, token);
-  }, 250);
+  }, 900);
 }
 
 function playMovieCandidateAt(index, token = moviePlaybackToken) {
   const video = $('movieVideo');
   if (!video || token !== moviePlaybackToken) return;
   if (index >= movieCandidates.length) {
-    const fallbackUrl = currentMovieUrl || movieCandidates[0] || '';
-    const title = playingMovie?.name || 'Película';
-    launchMovieExternalVlc(fallbackUrl, title);
-    showPlayerMessage('No se pudo reproducir la película. El formato o enlace puede no ser compatible en este dispositivo.');
+    scheduleNextMovieCandidate(token, movieCandidates.length, video.error?.code || 0);
     return;
   }
 
@@ -593,10 +598,10 @@ function playMovieCandidateAt(index, token = moviePlaybackToken) {
     movieHls.loadSource(currentMovieUrl);
     movieHls.attachMedia(video);
     movieHls.on(Hls.Events.ERROR, (_, data) => {
-      if (token !== moviePlaybackToken) return;
+      if (token !== moviePlaybackToken || movieHasStarted) return;
       if (data.fatal) {
         if (movieHls) { movieHls.destroy(); movieHls = null; }
-        scheduleNextMovieCandidate(token, movieCandidateIdx);
+        scheduleNextMovieCandidate(token, movieCandidateIdx, 4);
       }
     });
   } else {
@@ -607,12 +612,12 @@ function playMovieCandidateAt(index, token = moviePlaybackToken) {
   const playPromise = video.play();
   if (playPromise && typeof playPromise.catch === 'function') {
     playPromise.catch(err => {
-      if (token !== moviePlaybackToken) return;
+      if (token !== moviePlaybackToken || movieHasStarted) return;
       if (err && err.name === 'NotAllowedError') {
         showPlayerMessage('Pulsa REPRODUCIR en los controles para iniciar la película.');
         return;
       }
-      scheduleNextMovieCandidate(token, movieCandidateIdx);
+      scheduleNextMovieCandidate(token, movieCandidateIdx, video.error?.code || 0);
     });
   }
 }
@@ -630,6 +635,14 @@ function playMovieCandidateAt(index, token = moviePlaybackToken) {
     saveMovieProgress(playingMovie, video.currentTime, video.duration);
   };
 
+  video.addEventListener('playing', () => {
+    movieHasStarted = true;
+    clearMovieFallbackTimer();
+    clearPlayerMessage();
+  });
+  video.addEventListener('canplay', () => {
+    clearMovieFallbackTimer();
+  });
   video.addEventListener('timeupdate', () => persist(false));
   video.addEventListener('pause', () => persist(true));
   video.addEventListener('ended', () => {
@@ -640,16 +653,18 @@ function playMovieCandidateAt(index, token = moviePlaybackToken) {
   });
 })();
 
-$('movieVideo')?.addEventListener('error', () => {
+$('movieVideo')?.addEventListener('error', event => {
   const screen = $('moviePlayerScreen');
   if (!screen || !screen.classList.contains('active')) return;
-  if (!movieCandidates.length) return;
-  scheduleNextMovieCandidate(moviePlaybackToken, movieCandidateIdx);
+  if (!movieCandidates.length || movieHasStarted) return;
+  const code = event?.currentTarget?.error?.code || 0;
+  scheduleNextMovieCandidate(moviePlaybackToken, movieCandidateIdx, code);
 });
 
 async function openMoviePlayer(movie) {
   const screen = $('moviePlayerScreen');
   playingMovie = movie;
+  movieHasStarted = false;
   const titleEl = $('moviePlayerTitle');
   if (titleEl) titleEl.textContent = movie.name || 'PERCIA IPTV';
   hideMovieDetail();
@@ -682,6 +697,8 @@ async function closeMoviePlayer() {
   if (closingMoviePlayer) return;
   closingMoviePlayer = true;
   try {
+    moviePlaybackToken += 1;
+    movieHasStarted = false;
     const video = $('movieVideo');
     if (playingMovie && video) {
       saveMovieProgress(playingMovie, video.currentTime, video.duration);
@@ -837,3 +854,15 @@ $('movieExitBtn')?.addEventListener('click', closeMoviePlayer);
     syncPreview();
   });
 })();
+```[cite: 5]
+
+<Steps>
+  <Step subtitle="Android · 1 min" title="Reemplaza movies.js y compila/sincroniza el WebView">
+    Sustituye el archivo de películas por este `movies_2.js` y recarga la app en el celular.
+    *Verification:* Al abrir una película, el reproductor ya no dispara `intent://` antes de que cargue el primer buffer[cite: 5].
+  </Step>
+  <Step subtitle="Prueba real · 1 min" title="Reproduce una película en el primer clic">
+    Entra a una película que antes te sacaba hacia atrás y observa si muestra el mensaje o arranca directamente.
+    *Verification:* Si el formato no es compatible (`code === 3` o `4`), redirige una sola vez sin bucles; si arranca, `playing` cancela cualquier reintento[cite: 5].
+  </Step>
+</Steps>
