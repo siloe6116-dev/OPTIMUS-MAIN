@@ -415,7 +415,7 @@ input:focus-visible,
   display:flex; align-items:center; justify-content:space-between;
   padding:12px 14px; background:linear-gradient(#000b,transparent);
 }
-#closeMoviePlayer, #closeLivePlayer, #backLivePlayer, #seriesPlayerClose {
+#closeLivePlayer, #backLivePlayer, #seriesPlayerClose {
   width:42px; height:42px; border-radius:50%; padding:0;
   background:#242424dd; border:1px solid #ffffff55; color:#fff; font-size:24px;
 }
@@ -428,7 +428,6 @@ input:focus-visible,
   background:#261b1bdf; border:1px solid #754444; border-radius:8px; padding:10px; font-size:12px;
 }
 #moviePlayerMessage.show, #livePlayerMessage.show { display:block; }
-
 
 /* Botones del reproductor de películas para Chromecast / D-pad */
 #moviePlayerScreen .player-topbar {
@@ -572,72 +571,40 @@ body:has(#connectionScreen:not([style*="display: none"])) .container {
   flex: 0 0 auto;
 }
 
-/* Grillas adaptativas: Películas y Series */
 .movie-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap-grid);
 }
-@media (min-width: 480px) {
-  .movie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@media (min-width: 768px) {
-  .movie-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-@media (min-width: 1100px) {
-  .movie-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
-}
-@media (min-width: 1440px) {
-  .movie-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-}
+@media (min-width: 480px) { .movie-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 768px) { .movie-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .movie-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); } }
+@media (min-width: 1440px) { .movie-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 
-/* Grilla adaptativa: TV en vivo */
 #liveScreen .movie-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--gap-grid);
 }
-@media (min-width: 520px) {
-  #liveScreen .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@media (min-width: 900px) {
-  #liveScreen .movie-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
-@media (min-width: 1360px) {
-  #liveScreen .movie-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); }
-}
+@media (min-width: 520px) { #liveScreen .movie-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 900px) { #liveScreen .movie-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+@media (min-width: 1360px) { #liveScreen .movie-grid { grid-template-columns: repeat(9, minmax(0, 1fr)); } }
 
 .live-channel-logo,
-.live-channel-placeholder {
-  height: clamp(56px, 8vh, 92px);
-}
+.live-channel-placeholder { height: clamp(56px, 8vh, 92px); }
 
 .movie-name,
-.live-channel-name {
-  font-size: clamp(10.5px, 1vw, 13px);
-}
+.live-channel-name { font-size: clamp(10.5px, 1vw, 13px); }
 
-/* Detalle de Serie en pantallas compactas y TV */
 .series-detail-layout {
   grid-template-columns: minmax(170px, 240px) minmax(0, 1fr);
   gap: clamp(10px, 1.5vw, 18px);
 }
 @media (max-width: 720px) {
-  .series-detail-layout {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .series-season-row {
-    flex-direction: row;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
+  .series-detail-layout { grid-template-columns: minmax(0, 1fr); }
+  .series-season-row { flex-direction: row; overflow-x: auto; scrollbar-width: none; }
   .series-season-row::-webkit-scrollbar { display: none; }
-  .series-season-btn {
-    width: auto;
-    white-space: nowrap;
-    flex: 0 0 auto;
-  }
+  .series-season-btn { width: auto; white-space: nowrap; flex: 0 0 auto; }
 }
 
-/* Reproductores y overlays en safe-area + 100dvh */
 #moviePlayerScreen,
 #livePlayerScreen,
 #seriesPlayer {
@@ -675,18 +642,10 @@ body:has(#connectionScreen:not([style*="display: none"])) .container {
   letter-spacing: clamp(2px, 0.5vw, 5px);
 }
 
-/* Pantallas muy bajas (landscape móvil) */
 @media (max-height: 480px) and (orientation: landscape) {
-  :root {
-    --nav-h: 40px;
-    --cat-h: 36px;
-  }
-  .poster,
-  .poster-placeholder {
-    aspect-ratio: 3/4;
-  }
+  :root { --nav-h: 40px; --cat-h: 36px; }
+  .poster, .poster-placeholder { aspect-ratio: 3/4; }
 }
-
 </style>
 
 <link rel="stylesheet" href="css/movies.css">
@@ -1152,8 +1111,7 @@ $('backButton')?.addEventListener('click', () => {
 
 <script>
 // =========================================================================
-// MOTOR ÚNICO DE NAVEGACIÓN POR BANDAS (PELÍCULAS, TV EN VIVO, SERIES,
-// FAVORITOS Y SERVIDORES) — Arriba <-> Abajo real en 3 niveles
+// MOTOR ÚNICO DE NAVEGACIÓN POR BANDAS
 // =========================================================================
 (function(){
   const SEL_ITEM = [
@@ -1211,11 +1169,9 @@ $('backButton')?.addEventListener('click', () => {
     const scr = activeScreen();
     const bands = [];
 
-    // Banda 0: Barra fija superior (SERVIDORES, PELÍCULAS, TV EN VIVO, SERIES, FAVORITOS, Buscar)
     const nav = Array.from(document.querySelectorAll('#globalFixedNav .nav-btn, #globalSearchInput')).filter(visible);
     if (nav.length) bands.push({ type: 'nav', items: nav });
 
-    // Caso especial: Detalle de Serie abierto (Temporadas a la izquierda, Episodios a la derecha)
     if (isSeriesDetailOpen()) {
       const backBtn = document.getElementById('seriesDetailBack');
       if (backBtn && visible(backBtn)) bands.push({ type: 'extra', items: [backBtn] });
@@ -1228,13 +1184,10 @@ $('backButton')?.addEventListener('click', () => {
       return bands;
     }
 
-    // Banda 1: Categorías (VOD | ... , TV en vivo, Series, o filtros de Favoritos)
     const cats = Array.from(scr.querySelectorAll('.category-list .category-chip')).filter(visible);
     if (cats.length) bands.push({ type: 'cats', items: cats });
 
-    // Bandas 2..N: Filas de tarjetas (Películas, Canales en vivo, Series, Favoritos, Perfiles)
     let cards = Array.from(scr.querySelectorAll('.movie-card, .live-channel-card, .favorite-card-wrap, .profile')).filter(visible);
-    // Respaldo para Series / Live si series.js o live.js renderiza con otra clase dentro del grid
     if (!cards.length) {
       const grid = scr.querySelector('#seriesGrid, #liveGrid, #movieGrid, .movie-grid');
       if (grid && visible(grid)) {
@@ -1254,7 +1207,6 @@ $('backButton')?.addEventListener('click', () => {
       bands.push({ type: 'grid', items: r.items });
     });
 
-    // Banda final: botones visibles fuera de la grilla (CARGAR MÁS, ACTUALIZAR LISTA, VOLVER)
     const extras = Array.from(scr.querySelectorAll('button:not([disabled])')).filter(el =>
       visible(el) &&
       !el.closest('#globalFixedNav') &&
@@ -1537,7 +1489,6 @@ $('backButton')?.addEventListener('click', () => {
 
     const band = bands[bIdx];
 
-    // Navegación dividida en Detalle de Serie: Temporadas (izquierda) <-> Episodios (derecha)
     if (band.type === 'series_split') {
       const inSeason = band.seasons.includes(active);
       const sIdx = band.seasons.indexOf(active);
@@ -1717,12 +1668,7 @@ window.SUPABASE_ACTIVATION_CONFIG = {
       if (key === 'live') { showOnly('liveScreen', 'live'); openLiveTV?.(); }
       if (key === 'series') {
         showOnly('seriesScreen', 'series');
-        Promise.resolve(window.openSeries?.()).then(() => {
-          const firstChip = document.querySelector('#seriesCategoryList .category-chip');
-          if (firstChip && document.activeElement && document.activeElement.closest('#globalFixedNav')) {
-            // Keep top nav active until user presses Down, then motor único jumps straight to #seriesCategoryList
-          }
-        });
+        Promise.resolve(window.openSeries?.());
       }
       if (key === 'favorites') { showOnly('favoritesScreen', 'favorites'); renderFavorites?.(); }
     });
