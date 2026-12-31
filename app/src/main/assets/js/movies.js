@@ -1,3 +1,4 @@
+
 /* =========================================================
    Módulo aislado: Películas (Optimus IPTV)
    ========================================================= */
@@ -471,6 +472,27 @@ let moviePlaybackToken = 0;
 let movieFallbackTimer = null;
 let playingMovie = null;
 
+function launchMovieExternalVlc(url, title = 'Película') {
+  if (!url) return false;
+  try {
+    if (window.AndroidPlayer && typeof window.AndroidPlayer.openExternal === 'function') {
+      window.AndroidPlayer.openExternal(url, title);
+      return true;
+    }
+    if (window.PerciaBridge && typeof window.PerciaBridge.openVlc === 'function') {
+      window.PerciaBridge.openVlc(url, title);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    const clean = url.replace(/^https?:\/\//i, '');
+    const scheme = /^https:\/\//i.test(url) ? 'https' : 'http';
+    window.location.href = `intent://${clean}#Intent;scheme=${scheme};package=org.videolan.vlc;end`;
+    return true;
+  } catch (_) {}
+  return false;
+}
+
 function clearMovieFallbackTimer() {
   if (movieFallbackTimer) {
     clearTimeout(movieFallbackTimer);
@@ -521,6 +543,9 @@ function scheduleNextMovieCandidate(token, index) {
   clearMovieFallbackTimer();
   const nextIdx = index + 1;
   if (nextIdx >= movieCandidates.length) {
+    const fallbackUrl = currentMovieUrl || movieCandidates[0] || '';
+    const title = playingMovie?.name || 'Película';
+    launchMovieExternalVlc(fallbackUrl, title);
     showPlayerMessage('No se pudo reproducir la película. Pulsa REPRODUCIR o comprueba el formato en este dispositivo.');
     return;
   }
@@ -534,6 +559,9 @@ function playMovieCandidateAt(index, token = moviePlaybackToken) {
   const video = $('movieVideo');
   if (!video || token !== moviePlaybackToken) return;
   if (index >= movieCandidates.length) {
+    const fallbackUrl = currentMovieUrl || movieCandidates[0] || '';
+    const title = playingMovie?.name || 'Película';
+    launchMovieExternalVlc(fallbackUrl, title);
     showPlayerMessage('No se pudo reproducir la película. El formato o enlace puede no ser compatible en este dispositivo.');
     return;
   }
