@@ -19,14 +19,6 @@
   let lastFocusedSeriesId = null;
   let lastFocusedSeriesCardEl = null;
 
-  // Estado de reintentos por candidatos y fallback VLC para episodios
-  let episodeCandidates = [];
-  let episodeCandidateIdx = 0;
-  let episodePlaybackToken = 0;
-  let episodeFallbackTimer = null;
-  let currentEpisodeUrl = '';
-  let currentEpisodeTitle = 'Serie';
-
   // Caché por categoría y catálogo global para búsqueda instantánea
   const seriesStreamsCache = new Map();
   let allSeriesCatalog = null;
@@ -41,56 +33,6 @@
   function getProfileSeriesKey() {
     if (typeof activeProfile === 'undefined' || !activeProfile) return '';
     return normalizeServer(activeProfile.server) + '|' + (activeProfile.username || '');
-  }
-
-  function launchExternalVlcMobile(url, title = 'Serie') {
-    if (!url) return false;
-    try {
-      if (window.AndroidPlayer && typeof window.AndroidPlayer.openExternal === 'function') {
-        window.AndroidPlayer.openExternal(url, title);
-        return true;
-      }
-      if (window.PerciaBridge && typeof window.PerciaBridge.openVlc === 'function') {
-        window.PerciaBridge.openVlc(url, title);
-        return true;
-      }
-    } catch (_) {}
-    try {
-      const clean = url.replace(/^https?:\/\//i, '');
-      const scheme = /^https:\/\//i.test(url) ? 'https' : 'http';
-      window.location.href = `intent://${clean}#Intent;scheme=${scheme};package=org.videolan.vlc;end`;
-      return true;
-    } catch (_) {}
-    return false;
-  }
-
-  function buildEpisodeCandidates(ep) {
-    const server = normalizeServer(activeProfile?.server || activeProfile?.servidor || '');
-    const user = encodeURIComponent(activeProfile?.username || activeProfile?.usuario || '');
-    const pass = encodeURIComponent(activeProfile?.password || activeProfile?.contrasena || '');
-    const id = encodeURIComponent(ep?.id ?? '');
-    const list = [];
-    const pushUnique = u => {
-      const s = String(u || '').trim();
-      if (s && !list.includes(s)) list.push(s);
-    };
-
-    if (ep?.direct_source) pushUnique(ep.direct_source);
-    if (ep?.stream_url) pushUnique(ep.stream_url);
-
-    if (server && user && id) {
-      const ext = String(ep?.container_extension || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
-      const exts = [ext, 'mp4', 'm3u8', 'mkv'].filter((v, i, a) => v && a.indexOf(v) === i);
-      exts.forEach(e => pushUnique(`${server}/series/${user}/${pass}/${id}.${e}`));
-    }
-    return list;
-  }
-
-  function clearEpisodeFallbackTimer() {
-    if (episodeFallbackTimer) {
-      clearTimeout(episodeFallbackTimer);
-      episodeFallbackTimer = null;
-    }
   }
 
   async function ensureAllSeriesCatalog() {
@@ -153,6 +95,7 @@
     node.classList.remove('show');
   }
 
+  // Renderizado de categorías conservando el foco amarillo al hacer clic / OK
   function renderCategories() {
     const wrap = el('seriesCategoryList');
     if (!wrap) return;
@@ -377,6 +320,7 @@
     }, 50);
   }
 
+  // Abre la pantalla completa de la serie (Temporadas Izq | Episodios Der)
   async function openSeriesDetails(item) {
     const sid = getSeriesId(item);
     lastFocusedSeriesId = String(sid);
@@ -429,6 +373,7 @@
     }
   }
 
+  // Vista 1: Solo Temporadas (columna izquierda)
   function showSeasonsView() {
     const buttons = el('seriesSeasonButtons');
     const list = el('seriesEpisodes');
@@ -463,6 +408,7 @@
     }, 40);
   }
 
+  // Vista 2: Episodios de la temporada seleccionada (columna derecha)
   function renderEpisodes(season) {
     const list = el('seriesEpisodes');
     list.replaceChildren();
@@ -525,74 +471,15 @@
     }, 40);
   }
 
-  function scheduleNextEpisodeCandidate(token, index) {
-    clearEpisodeFallbackTimer();
-    const nextIdx = index + 1;
-    const fallbackUrl = currentEpisodeUrl || episodeCandidates[0] || '';
-    if (nextIdx >= episodeCandidates.length) {
-      launchExternalVlcMobile(fallbackUrl, currentEpisodeTitle);
-      showSeriesPlayerError('No se pudo reproducir el episodio. Comprueba el formato y acceso del servidor.');
-      return;
-    }
-    episodeFallbackTimer = setTimeout(() => {
-      if (token !== episodePlaybackToken) return;
-      playEpisodeCandidateAt(nextIdx, token);
-    }, 250);
-  }
-
-  function playEpisodeCandidateAt(index, token = episodePlaybackToken) {
-    const video = el('seriesVideo');
-    if (!video || token !== episodePlaybackToken) return;
-    if (seriesHls) {
-      seriesHls.destroy();
-      seriesHls = null;
-    }
-    episodeCandidateIdx = index;
-    currentEpisodeUrl = episodeCandidates[index] || '';
-    if (!currentEpisodeUrl) {
-      showSeriesPlayerError('No se pudo reproducir el episodio. Comprueba el formato y acceso del servidor.');
-      return;
-    }
-
-    if (/\.m3u8($|\?)/i.test(currentEpisodeUrl) && window.Hls && Hls.isSupported()) {
-      seriesHls = new Hls({ enableWorker: true });
-      seriesHls.loadSource(currentEpisodeUrl);
-      seriesHls.attachMedia(video);
-      seriesHls.on(Hls.Events.ERROR, (_, d) => {
-        if (token !== episodePlaybackToken) return;
-        if (d.fatal) {
-          if (seriesHls) { seriesHls.destroy(); seriesHls = null; }
-          scheduleNextEpisodeCandidate(token, episodeCandidateIdx);
-        }
-      });
-    } else {
-      video.src = currentEpisodeUrl;
-      video.load();
-    }
-
-    const p = video.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(err => {
-        if (token !== episodePlaybackToken) return;
-        if (err && err.name === 'NotAllowedError') {
-          showSeriesPlayerError('Pulsa REPRODUCIR para iniciar el episodio.');
-          return;
-        }
-        scheduleNextEpisodeCandidate(token, episodeCandidateIdx);
-      });
-    }
-  }
-
   function playEpisode(ep, title) {
-    currentEpisodeTitle = title || 'Serie';
-    episodeCandidates = buildEpisodeCandidates(ep);
-    episodeCandidateIdx = 0;
-    episodePlaybackToken += 1;
-    const token = episodePlaybackToken;
-
+    const ext = String(ep.container_extension || 'mp4').replace(/[^a-z0-9]/gi, '') || 'mp4';
+    const url = activeProfile.server.replace(/\/+$/, '') + '/series/' +
+      encodeURIComponent(activeProfile.username) + '/' +
+      encodeURIComponent(activeProfile.password) + '/' +
+      encodeURIComponent(ep.id) + '.' + ext;
     stopEpisode();
     clearSeriesPlayerError();
-    el('seriesPlayerTitle').textContent = currentEpisodeTitle;
+    el('seriesPlayerTitle').textContent = title;
     const player = el('seriesPlayer');
     if (player && player.parentElement !== document.body) {
       document.body.appendChild(player);
@@ -604,18 +491,22 @@
     const video = el('seriesVideo');
     video.controls = false;
     video.removeAttribute('controls');
-    video.onerror = () => {
-      const p = el('seriesPlayer');
-      if (!p || !p.classList.contains('active')) return;
-      scheduleNextEpisodeCandidate(episodePlaybackToken, episodeCandidateIdx);
-    };
-
-    playEpisodeCandidateAt(0, token);
+    video.onerror = () => showSeriesPlayerError('No se pudo reproducir el episodio. Comprueba el formato y acceso del servidor.');
+    if (/\.m3u8($|\?)/i.test(url) && window.Hls && Hls.isSupported()) {
+      seriesHls = new Hls({ enableWorker: true });
+      seriesHls.loadSource(url);
+      seriesHls.attachMedia(video);
+      seriesHls.on(Hls.Events.ERROR, (_, d) => {
+        if (d.fatal) showSeriesPlayerError('No se pudo reproducir el episodio. Comprueba el formato y acceso del servidor.');
+      });
+    } else {
+      video.src = url;
+    }
+    video.play().catch(() => {});
     showSeriesControls(true);
   }
 
   function stopEpisode() {
-    clearEpisodeFallbackTimer();
     if (seriesHls) {
       seriesHls.destroy();
       seriesHls = null;
@@ -625,7 +516,6 @@
     v.pause();
     v.removeAttribute('src');
     v.load();
-    currentEpisodeUrl = '';
   }
 
   function closeSeriesDetail() {
@@ -681,7 +571,6 @@
   }
   if (el('seriesPlayerClose')) {
     el('seriesPlayerClose').addEventListener('click', async () => {
-      episodePlaybackToken += 1;
       clearTimeout(seriesUiTimer);
       clearSeriesPlayerError();
       stopEpisode();
@@ -693,6 +582,7 @@
   window.openSeries = openSeries;
   window.openSeriesDetails = openSeriesDetails;
 
+  /* ================= Navegación D-pad y Teclado virtual para Series ================= */
   (function () {
     const searchInput = el('seriesSearch');
     const screenEl = el('seriesScreen');
@@ -787,6 +677,7 @@
     });
   })();
 })();
+
 
 // Pantalla y acciones de Favoritos
 let currentFavoritesFilter = 'all';
