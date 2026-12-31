@@ -928,6 +928,10 @@ function renderProfiles() {
 
 async function loadProfiles() {
   const cfg = window.SUPABASE_ACTIVATION_CONFIG || {};
+  if (!cfg.url || !cfg.anonKey) {
+    message('connectionMessage', 'Falta configuración de Supabase.', 'error');
+    return;
+  }
   message('connectionMessage', 'Cargando servidores...', 'info');
   try {
     const url = `${cfg.url.replace(/\/+$/, '')}/rest/v1/${encodeURIComponent(cfg.serversTable || 'configuracion_iptv')}?select=id,servidor,usuario,contrasena,fecha_caducidad_lista&order=id.asc`;
@@ -1026,6 +1030,7 @@ $('backButton')?.addEventListener('click', () => {
 
   const HIDE_DELAY = 5000;
   let hideTimer = null;
+  let closingPlayer = false;
 
   const fmt = s => {
     if (!Number.isFinite(s) || s < 0) return '00:00';
@@ -1049,14 +1054,55 @@ $('backButton')?.addEventListener('click', () => {
   window.showMoviePlayerControls = showControls;
 
   async function closePlayer() {
-    clearTimeout(hideTimer);
-    screen.classList.remove('active', 'controls-hidden');
-    try { video.pause(); } catch (_) {}
-    if (typeof window.closeMoviePlayer === 'function') {
-      try { await window.closeMoviePlayer(); } catch (_) {}
+    if (closingPlayer) return;
+    closingPlayer = true;
+    try {
+      clearTimeout(hideTimer);
+      screen.classList.remove('active', 'controls-hidden');
+      try { video.pause(); } catch (_) {}
+      if (typeof window.closeMoviePlayer === 'function') {
+        try { await window.closeMoviePlayer(); } catch (_) {}
+      }
+    } finally {
+      closingPlayer = false;
     }
   }
   window.closeMoviePlayerScreen = closePlayer;
+
+  window.handleAndroidBack = function () {
+    const vk = document.getElementById('perciaVirtualKeyboard');
+    if (vk && vk.classList.contains('open')) {
+      vk.classList.remove('open');
+      return true;
+    }
+    const mp = document.getElementById('moviePlayerScreen');
+    if (mp && mp.classList.contains('active')) {
+      closePlayer();
+      return true;
+    }
+    const lp = document.getElementById('livePlayerScreen');
+    if (lp && lp.classList.contains('active')) {
+      (document.getElementById('backLivePlayer') || document.getElementById('closeLivePlayer'))?.click();
+      return true;
+    }
+    const sp = document.getElementById('seriesPlayer');
+    if (sp && sp.classList.contains('active')) {
+      document.getElementById('seriesPlayerClose')?.click();
+      return true;
+    }
+    const det = document.getElementById('movieDetail');
+    if (det && getComputedStyle(det).display !== 'none') {
+      det.classList.remove('active');
+      det.style.display = 'none';
+      return true;
+    }
+    const sd = document.getElementById('seriesDetail');
+    if (sd && getComputedStyle(sd).display !== 'none') {
+      document.getElementById('seriesDetailBack')?.click();
+      return true;
+    }
+    return false;
+  };
 
   function syncPlayState() {
     if (!playBtn) return;
