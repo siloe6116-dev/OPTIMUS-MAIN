@@ -124,7 +124,7 @@ async function loadMovieCategories() {
     if (firstCat) {
       await loadMovies(firstCat);
     } else {
-      $('movieGrid').replaceChildren();
+      $('movieGrid')?.replaceChildren();
       message('catalogMessage', 'Selecciona una categoría.', 'info');
     }
 
@@ -137,13 +137,16 @@ async function loadMovieCategories() {
       }
     });
   } catch (error) {
-    $('categoryList').replaceChildren();
+    $('categoryList')?.replaceChildren();
     message('catalogMessage', 'No se pudieron cargar categorías: ' + error.message, 'error');
   }
 }
+window.loadMovieCategories = loadMovieCategories;
 
 function renderCategories(categories, showContinueChip = false, selectedId = '') {
-  $('categoryList').replaceChildren();
+  const categoryList = $('categoryList');
+  if (!categoryList) return;
+  categoryList.replaceChildren();
 
   if (showContinueChip) {
     addCategoryButton(
@@ -163,6 +166,9 @@ function renderCategories(categories, showContinueChip = false, selectedId = '')
 }
 
 function addCategoryButton(label, id, isActive = false) {
+  const categoryList = $('categoryList');
+  if (!categoryList) return;
+
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'category-chip' + (isActive ? ' active' : '');
@@ -178,14 +184,16 @@ function addCategoryButton(label, id, isActive = false) {
     }
   });
 
-  $('categoryList').appendChild(button);
+  categoryList.appendChild(button);
 }
 
 async function loadContinueWatchingMovies() {
   activeMovieCategoryId = CONTINUE_CATEGORY_ID;
   visibleMovies = Infinity;
-  $('loadMoreButton').style.display = 'none';
-  $('movieSearch').value = '';
+  const loadMoreBtn = $('loadMoreButton');
+  if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+  const movieSearch = $('movieSearch');
+  if (movieSearch) movieSearch.value = '';
   if ($('globalSearchInput')) $('globalSearchInput').value = '';
 
   const source = allVodCatalog || await ensureAllVodCatalog();
@@ -211,7 +219,8 @@ async function loadMovies(categoryId) {
   activeMovieCategoryId = String(categoryId);
   const cacheKey = getProfileVodKey() + '|' + String(categoryId);
   visibleMovies = Infinity;
-  $('loadMoreButton').style.display = 'none';
+  const loadMoreBtn = $('loadMoreButton');
+  if (loadMoreBtn) loadMoreBtn.style.display = 'none';
 
   if (vodCache.has(cacheKey)) {
     allMovies = vodCache.get(cacheKey);
@@ -220,7 +229,7 @@ async function loadMovies(categoryId) {
     return;
   }
 
-  $('movieGrid').replaceChildren();
+  $('movieGrid')?.replaceChildren();
   message('catalogMessage', 'Cargando películas...', 'info');
 
   try {
@@ -243,7 +252,7 @@ async function loadMovies(categoryId) {
 let searchRequestSeq = 0;
 async function applyMovieSearch() {
   const seq = ++searchRequestSeq;
-  const term = $('movieSearch').value.trim().toLowerCase();
+  const term = ($('movieSearch')?.value || '').trim().toLowerCase();
 
   if (!term) {
     filteredMovies = allMovies;
@@ -274,7 +283,7 @@ async function applyMovieSearch() {
 }
 
 let searchDebounceTimer = null;
-$('movieSearch').addEventListener('input', () => {
+$('movieSearch')?.addEventListener('input', () => {
   if (searchDebounceTimer) clearTimeout(searchDebounceTimer);
   searchDebounceTimer = setTimeout(applyMovieSearch, 180);
 });
@@ -300,11 +309,13 @@ function getPosterObserver() {
 
 function renderMovies() {
   const grid = $('movieGrid');
+  if (!grid) return;
   if (posterObserver) posterObserver.disconnect();
   grid.replaceChildren();
 
   const items = filteredMovies;
-  $('movieCount').textContent = filteredMovies.length + ' películas';
+  const movieCount = $('movieCount');
+  if (movieCount) movieCount.textContent = filteredMovies.length + ' películas';
 
   const obs = getPosterObserver();
   const frag = document.createDocumentFragment();
@@ -357,8 +368,10 @@ function renderMovies() {
 
   grid.appendChild(frag);
 
-  $('loadMoreButton').style.display =
-    visibleMovies < filteredMovies.length ? 'block' : 'none';
+  const loadMoreBtn = $('loadMoreButton');
+  if (loadMoreBtn) {
+    loadMoreBtn.style.display = visibleMovies < filteredMovies.length ? 'block' : 'none';
+  }
 
   if (!filteredMovies.length) {
     const empty = document.createElement('div');
@@ -368,20 +381,26 @@ function renderMovies() {
   }
 }
 
-$('loadMoreButton').addEventListener('click', () => {
+$('loadMoreButton')?.addEventListener('click', () => {
   visibleMovies = Infinity;
   renderMovies();
 });
 
 function showMovieDetail(movie) {
   selectedMovie = movie;
-  $('detailTitle').textContent = movie.name || 'Película';
-  $('detailDescription').textContent = movie.plot || movie.description || '';
+  const detailTitle = $('detailTitle');
+  const detailDescription = $('detailDescription');
+  const detailPoster = $('detailPoster');
+  if (detailTitle) detailTitle.textContent = movie.name || 'Película';
+  if (detailDescription) detailDescription.textContent = movie.plot || movie.description || '';
   const detailPosterUrl = movie.stream_icon || movie.cover || movie.poster || '';
-  $('detailPoster').src = detailPosterUrl;
-  $('detailPoster').style.display = detailPosterUrl ? 'block' : 'none';
+  if (detailPoster) {
+    detailPoster.src = detailPosterUrl;
+    detailPoster.style.display = detailPosterUrl ? 'block' : 'none';
+  }
 
   const detail = $('movieDetail');
+  if (!detail) return;
   const actionsBox = detail.querySelector('.detail-actions') || detail.querySelector(':scope > div');
   if (actionsBox && typeof PerciaFavorites !== 'undefined' && PerciaFavorites.button) {
     detail.querySelectorAll('.detail-fav-btn').forEach(el => el.remove());
@@ -603,7 +622,8 @@ $('movieVideo')?.addEventListener('error', () => {
 async function openMoviePlayer(movie) {
   const screen = $('moviePlayerScreen');
   playingMovie = movie;
-  $('moviePlayerTitle').textContent = movie.name || 'PERCIA IPTV';
+  const titleEl = $('moviePlayerTitle');
+  if (titleEl) titleEl.textContent = movie.name || 'PERCIA IPTV';
   hideMovieDetail();
   clearPlayerMessage();
   moviePlaybackToken += 1;
@@ -614,13 +634,13 @@ async function openMoviePlayer(movie) {
     movieCandidates = buildMovieCandidates(movie);
     currentMovieUrl = movieCandidates[0] || '';
   } catch (error) {
-    screen.classList.add('active');
+    screen?.classList.add('active');
     showMovieControls(true);
     showPlayerMessage(error.message);
     return;
   }
 
-  screen.classList.add('active');
+  screen?.classList.add('active');
   if (typeof window.showMoviePlayerControls === 'function') {
     window.showMoviePlayerControls(true);
   } else {
@@ -684,8 +704,13 @@ $('movieExitBtn')?.addEventListener('click', closeMoviePlayer);
 
   const rowEls = [];
 
-  function syncPreview() { preview.textContent = searchInput.value || '(vacío)'; }
-  function triggerSearch() { searchInput.dispatchEvent(new Event('input', { bubbles: true })); syncPreview(); }
+  function syncPreview() {
+    if (preview) preview.textContent = searchInput.value || '(vacío)';
+  }
+  function triggerSearch() {
+    searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+    syncPreview();
+  }
 
   function focusVkKey(btn) {
     if (!btn) return;
@@ -708,11 +733,79 @@ $('movieExitBtn')?.addEventListener('click', closeMoviePlayer);
     if (focusSearch) setTimeout(() => searchInput.focus({ preventScroll: true }), 0);
   }
 
-  rows.forEach(row => {
+  function handleKeyAction(label) {
+    if (label === '⌫') {
+      searchInput.value = searchInput.value.slice(0, -1);
+      triggerSearch();
+    } else if (label === 'Limpiar') {
+      searchInput.value = '';
+      triggerSearch();
+    } else if (label === 'Espacio') {
+      searchInput.value += ' ';
+      triggerSearch();
+    } else if (label === 'Listo') {
+      triggerSearch();
+      closeKeyboard(true);
+    } else if (label === 'Cerrar') {
+      closeKeyboard(true);
+    } else {
+      searchInput.value += label.toLowerCase();
+      triggerSearch();
+    }
+  }
+
+  rows.forEach((row, rIdx) => {
     const rowEl = document.createElement('div');
     rowEl.className = 'percia-vk-row';
-    row.forEach(label => {
+    const btns = [];
+
+    row.forEach((label, cIdx) => {
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'percia-vk-key' + ((label === 'Espacio' || label === 'Limpiar' || label === 'Listo' || label === 'Cerrar') ? ' wide' : '');
       btn.textContent = label;
+      btn.dataset.row = String(rIdx);
+      btn.dataset.col = String(cIdx);
+      btn.addEventListener('click', () => handleKeyAction(label));
+      rowEl.appendChild(btn);
+      btns.push(btn);
+    });
+
+    rowEls.push(btns);
+    keysBox.appendChild(rowEl);
+  });
+
+  keysBox.addEventListener('keydown', event => {
+    if (!vk.classList.contains('open')) return;
+    const active = document.activeElement;
+    const r = Number(active?.dataset?.row ?? 0);
+    const c = Number(active?.dataset?.col ?? 0);
+
+    if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      const row = rowEls[r] || [];
+      focusVkKey(row[(c + 1) % row.length]);
+    } else if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      const row = rowEls[r] || [];
+      focusVkKey(row[(c - 1 + row.length) % row.length]);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      const nextRow = rowEls[(r + 1) % rowEls.length] || [];
+      focusVkKey(nextRow[Math.min(c, nextRow.length - 1)]);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      const prevRow = rowEls[(r - 1 + rowEls.length) % rowEls.length] || [];
+      focusVkKey(prevRow[Math.min(c, prevRow.length - 1)]);
+    } else if (event.key === 'Escape' || event.key === 'Backspace') {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeKeyboard(true);
+      }
+    }
+  });
+
+  searchInput.addEventListener('focus', () => {
+    syncPreview();
+  });
+})();
