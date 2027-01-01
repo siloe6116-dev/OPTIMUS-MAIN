@@ -724,8 +724,9 @@ input:focus-visible,
 /* Activación Supabase */
 #supabaseActivationOverlay {
   position:fixed; inset:0; z-index:100000; background:#090B10;
-  display:flex; align-items:center; justify-content:center; padding:24px;
+  display:none; align-items:center; justify-content:center; padding:24px;
 }
+#supabaseActivationOverlay.is-locked { display:flex; }
 #supabaseActivationOverlay.is-unlocked { display:none; }
 .supa-box { width:100%; max-width:560px; background:#171B23; border-radius:12px; padding:34px; text-align:center; }
 .supa-code-box { padding:16px; border-radius:12px; border:2px solid #fff; background:#090B10; font-size:26px; font-weight:800; letter-spacing:4px; margin:14px 0; }
@@ -1052,8 +1053,8 @@ body:has(#globalSearchScreen:not([style*="display: none"])) .container {
     <img id="detailPoster" src="" alt="">
     <h3 id="detailTitle"></h3>
     <p id="detailDescription"></p>
-    <button class="full" id="prepareMovieButton">REPRODUCIR</button>
-    <button class="secondary full" id="closeDetail">CERRAR</button>
+    <button type="button" class="full" id="prepareMovieButton">REPRODUCIR</button>
+    <button type="button" class="secondary full" id="closeDetail">CERRAR</button>
   </div>
 </div>
 
@@ -1313,6 +1314,16 @@ $('backButton')?.addEventListener('click', () => {
     }
   }
   window.closeMoviePlayerScreen = closePlayer;
+
+  const bgVideo = document.getElementById('perciaBackgroundVideo');
+  const movieObs = new MutationObserver(() => {
+    if (!bgVideo) return;
+    try {
+      if (screen.classList.contains('active')) bgVideo.pause();
+      else bgVideo.play().catch(() => {});
+    } catch (_) {}
+  });
+  movieObs.observe(screen, { attributes: true, attributeFilter: ['class'] });
 
   window.handleAndroidBack = function () {
     const vk = document.getElementById('perciaVirtualKeyboard');
@@ -1949,7 +1960,7 @@ $('backButton')?.addEventListener('click', () => {
 
   function activeOverlay(){
     const ov = document.getElementById('supabaseActivationOverlay');
-    if (ov && !ov.classList.contains('is-unlocked')) return ov;
+    if (ov && ov.classList.contains('is-locked')) return ov;
     for (const id of ['seriesPlayer','livePlayerScreen','moviePlayerScreen']) {
       const el = document.getElementById(id);
       if (el && el.classList.contains('active')) return el;
@@ -2341,8 +2352,15 @@ window.SUPABASE_ACTIVATION_CONFIG = {
   if (codeEl) codeEl.textContent = code;
 
   function unlock() {
+    overlay?.classList.remove('is-locked');
     overlay?.classList.add('is-unlocked');
     if (!activeProfile) tryAutoConnectLastServer();
+  }
+
+  function lock() {
+    overlay?.classList.remove('is-unlocked');
+    overlay?.classList.add('is-locked');
+    setTimeout(() => btn?.focus(), 100);
   }
 
   async function check() {
@@ -2366,7 +2384,7 @@ window.SUPABASE_ACTIVATION_CONFIG = {
 
   btn?.addEventListener('click', check);
   if (localStorage.getItem(cfg.activatedKey) === '1') unlock();
-  else setTimeout(() => btn?.focus(), 100);
+  else lock();
 })();
 </script>
 
