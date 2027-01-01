@@ -86,6 +86,18 @@ public class MainActivity extends Activity {
 
         web.setWebViewClient(new WebViewClient() {
             @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                String url = (request != null && request.getUrl() != null)
+                        ? request.getUrl().toString()
+                        : "";
+                if (url.startsWith("intent://")) {
+                    // Evita recargas o bucles a VLC desde Chromecast
+                    return true;
+                }
+                return false;
+            }
+
+            @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame() && !fallbackLoaded) {
                     loadLocalFallback(view);
@@ -209,14 +221,6 @@ public class MainActivity extends Activity {
                 handleBackInternal();
             }
             return true;
-        }
-        if (code == KeyEvent.KEYCODE_DPAD_CENTER || code == KeyEvent.KEYCODE_ENTER) {
-            if (event.getAction() == KeyEvent.ACTION_DOWN && web != null) {
-                web.evaluateJavascript(
-                    "(function(){var a=document.activeElement;if(a&&(a.tagName==='BUTTON'||a.getAttribute('role')==='button'||a.tabIndex>=0)){a.click();return true;}return false;})()",
-                    null
-                );
-            }
         }
         return super.dispatchKeyEvent(event);
     }
