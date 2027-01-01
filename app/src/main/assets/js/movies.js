@@ -1,5 +1,6 @@
 /* =========================================================
    Módulo aislado: Películas (Optimus IPTV)
+   Optimizado para Chromecast / Android TV (sin intent:// VLC)
    ========================================================= */
 
 const MOVIE_PROGRESS_KEY = 'optimus_movie_progress_v1';
@@ -474,9 +475,8 @@ let moviePlaybackToken = 0;
 let movieFallbackTimer = null;
 let playingMovie = null;
 let movieHasStarted = false;
-let movieVlcTriggeredToken = 0;
 
-function launchMovieExternalVlc(url, title = 'Película', allowIntent = false) {
+function launchMovieExternalVlc(url, title = 'Película') {
   if (!url || movieHasStarted) return false;
   try {
     if (window.AndroidPlayer && typeof window.AndroidPlayer.openExternal === 'function') {
@@ -488,13 +488,7 @@ function launchMovieExternalVlc(url, title = 'Película', allowIntent = false) {
       return true;
     }
   } catch (_) {}
-  if (!allowIntent) return false;
-  try {
-    const clean = url.replace(/^https?:\/\//i, '');
-    const scheme = /^https:\/\//i.test(url) ? 'https' : 'http';
-    window.location.href = `intent://${clean}#Intent;scheme=${scheme};package=org.videolan.vlc;end`;
-    return true;
-  } catch (_) {}
+  // En Chromecast WebView evitamos intent:// a VLC para no provocar recargas ni bucles de activación
   return false;
 }
 
@@ -550,14 +544,12 @@ function scheduleNextMovieCandidate(token, index, errorCode = 0) {
 
   const nextIdx = index + 1;
   if (nextIdx >= movieCandidates.length) {
-    const fallbackUrl = currentMovieUrl || movieCandidates[0] || '';
-    const title = playingMovie?.name || 'Película';
-    const isHardCodecOrSrcError = errorCode === 4 || errorCode === 3;
-    if (movieVlcTriggeredToken !== token) {
-      movieVlcTriggeredToken = token;
-      launchMovieExternalVlc(fallbackUrl, title, isHardCodecOrSrcError);
+    showPlayerMessage('No se pudo reproducir la película en este reproductor. Intenta de nuevo o cambia de servidor.');
+    if (typeof window.showMoviePlayerControls === 'function') {
+      window.showMoviePlayerControls(true);
+    } else {
+      showMovieControls(true);
     }
-    showPlayerMessage('No se pudo reproducir la película. Pulsa REPRODUCIR o comprueba el formato en este dispositivo.');
     return;
   }
   movieFallbackTimer = setTimeout(() => {
