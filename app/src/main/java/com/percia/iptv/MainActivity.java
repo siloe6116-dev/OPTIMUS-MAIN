@@ -12,6 +12,8 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback customCallback;
     private boolean fallbackLoaded = false;
     private boolean handlingBack = false;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final Runnable resetBackFlag = () -> handlingBack = false;
 
     private static final String REMOTE_BASE_URL =
             "https://siloe6116-dev.github.io/OPTIMUS-MAIN/app/src/main/assets/index.html";
@@ -86,9 +88,17 @@ public class MainActivity extends Activity {
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
                 if (request != null && request.isForMainFrame() && !fallbackLoaded) {
-                    fallbackLoaded = true;
-                    view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
-                    view.loadUrl(LOCAL_FALLBACK_URL);
+                    loadLocalFallback(view);
+                }
+            }
+
+            @Override
+            public void onReceivedHttpError(WebView view, WebResourceRequest request, WebResourceResponse errorResponse) {
+                if (request != null && request.isForMainFrame() && !fallbackLoaded) {
+                    int status = errorResponse != null ? errorResponse.getStatusCode() : 0;
+                    if (status == 404 || status >= 500) {
+                        loadLocalFallback(view);
+                    }
                 }
             }
         });
@@ -102,11 +112,26 @@ public class MainActivity extends Activity {
         loadRemoteApp();
     }
 
+    private void loadLocalFallback(WebView view) {
+        if (fallbackLoaded) return;
+        fallbackLoaded = true;
+        view.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        view.loadUrl(LOCAL_FALLBACK_URL);
+    }
+
     private void loadRemoteApp() {
         fallbackLoaded = false;
         web.clearCache(true);
         String bustUrl = REMOTE_BASE_URL + "?v=" + System.currentTimeMillis();
         web.loadUrl(bustUrl);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        handlingBack = false;
+        mainHandler.removeCallbacks(resetBackFlag);
+        immersive();
     }
 
     @Override
@@ -127,25 +152,45 @@ public class MainActivity extends Activity {
         if (web == null || handlingBack) return false;
 
         handlingBack = true;
+        mainHandler.removeCallbacks(resetBackFlag);
+        mainHandler.postDelayed(resetBackFlag, 1500);
+
         String js =
             "(function(){" +
-            "  var vk = document.getElementById('perciaVirtualKeyboard');" +
-            "  if (vk && vk.classList.contains('open')) { vk.classList.remove('open'); return 'true'; }" +
-            "  var player = document.getElementById('moviePlayerScreen');" +
-            "  if (player && player.classList.contains('active')) {" +
-            "    if (typeof window.closeMoviePlayer === 'function') { window.closeMoviePlayer(); return 'true'; }" +
-            "  }" +
-            "  var detail = document.getElementById('movieDetail');" +
-            "  if (detail && detail.classList.contains('active')) {" +
-            "    detail.classList.remove('active'); detail.style.display = 'none'; return 'true';" +
-            "  }" +
             "  if (typeof window.handleAndroidBack === 'function') {" +
             "    return String(!!window.handleAndroidBack());" +
+            "  }" +
+            "  var vk = document.getElementById('perciaVirtualKeyboard');" +
+            "  if (vk && vk.classList.contains('open')) { vk.classList.remove('open'); return 'true'; }" +
+            "  var mp = document.getElementById('moviePlayerScreen');" +
+            "  if (mp && mp.classList.contains('active')) {" +
+            "    if (typeof window.closeMoviePlayerScreen === 'function') { window.closeMoviePlayerScreen(); return 'true'; }" +
+            "    if (typeof window.closeMoviePlayer === 'function') { window.closeMoviePlayer(); return 'true'; }" +
+            "  }" +
+            "  var lp = document.getElementById('livePlayerScreen');" +
+            "  if (lp && lp.classList.contains('active')) {" +
+            "    var lb = document.getElementById('backLivePlayer') || document.getElementById('closeLivePlayer');" +
+            "    if (lb) { lb.click(); return 'true'; }" +
+            "  }" +
+            "  var sp = document.getElementById('seriesPlayer');" +
+            "  if (sp && sp.classList.contains('active')) {" +
+            "    var sb = document.getElementById('seriesPlayerClose');" +
+            "    if (sb) { sb.click(); return 'true'; }" +
+            "  }" +
+            "  var det = document.getElementById('movieDetail');" +
+            "  if (det && getComputedStyle(det).display !== 'none') {" +
+            "    det.classList.remove('active'); det.style.display = 'none'; return 'true';" +
+            "  }" +
+            "  var sd = document.getElementById('seriesDetail');" +
+            "  if (sd && getComputedStyle(sd).display !== 'none') {" +
+            "    var sdb = document.getElementById('seriesDetailBack');" +
+            "    if (sdb) { sdb.click(); return 'true'; }" +
             "  }" +
             "  return 'false';" +
             "})();";
 
         web.evaluateJavascript(js, value -> runOnUiThread(() -> {
+            mainHandler.removeCallbacks(resetBackFlag);
             handlingBack = false;
             boolean handled = value != null && value.contains("true");
             if (!handled) {
